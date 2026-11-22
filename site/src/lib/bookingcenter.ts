@@ -1,5 +1,7 @@
-// Until the API keys arrive, booking is a redirect: our date picker opens BookingCenter's results page
-// with the dates applied. Rates, availability and minimum stays all live there, so none are kept here.
+// Booking itself happens on BookingCenter's own pages: this builds the link that opens their results with the
+// dates applied. From there the guest puts rooms in BookingCenter's cart (several at once is fine) and pays the
+// deposit on their Payment step. Live prices on our pages come from lib/bookingcenter/api.ts. BookingCenter
+// ignores room counts in the link, so a group picks its rooms again on their page (checked 2026-11-21).
 const RESULTS_URL = 'https://book.bookingcenter.com/02/chk_availability.php';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -22,10 +24,22 @@ export function bookingCenterUrl(opts: { checkIn: string; checkOut: string; room
   return `${RESULTS_URL}?${params.toString()}`;
 }
 
-/** The day after a 'YYYY-MM-DD' date, in the same format. */
-export function nextDay(iso: string): string {
+/** A 'YYYY-MM-DD' date moved by some days, in the same format. */
+export function addDays(iso: string, days: number): string {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** The day after a 'YYYY-MM-DD' date, in the same format. */
+export const nextDay = (iso: string) => addDays(iso, 1);
+
+/** Nights between two 'YYYY-MM-DD' dates. */
+export function nightsBetween(checkIn: string, checkOut: string): number {
+  const at = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((at(checkOut) - at(checkIn)) / 86_400_000);
 }
 
 /** A promo code from a link (?promo=staydine), if it looks like one: letters and digits, up to 20. */

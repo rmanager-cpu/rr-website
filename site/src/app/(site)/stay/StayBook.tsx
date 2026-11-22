@@ -1,6 +1,7 @@
 import { StayDates } from '@/components/RoomBooking';
 import { Lines } from '@/components/fl/Lines';
 import { business, lodging } from '@/content/site';
+import { liveRatesOn } from '@/lib/bookingcenter/api';
 import './stay.css';
 
 /** "3 PM" becomes a big 3 with an italic "pm". */
@@ -29,10 +30,11 @@ export function StayBook() {
           <p className="sty-book__talk muted" data-reveal data-reveal-delay="300">
             Rather talk to a person? Call the front desk at <a className="text-link" href={`tel:${business.phoneE164}`}>{business.phone}</a>
             {' '}or write to <a className="text-link" href={`mailto:${business.email.lodge}`}>{business.email.lodge}</a>.
+            {' '}Bringing a crew? <a className="text-link" href="/stay/groups">Plan a group stay</a>.
           </p>
         </div>
         <div className="sty-book__panel" data-reveal data-reveal-delay="150">
-          <StayDates />
+          <StayDates live={liveRatesOn()} />
         </div>
       </div>
     </section>

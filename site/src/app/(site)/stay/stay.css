@@ -134,3 +134,22 @@ html.fl-motion .sty-curtain .sty-curtain__morning { opacity: 0; }
 /* .rows and .facts reset their own margins; keep the stack rhythm above them */
 .stack-l > :is(.sty-amenities, .facts) { margin-top: 2.4rem; }
 
+/* ---------- live rooms and rates (BookingCenter API) ----------
+   Inside the bark date panel and the room cards on /stay/rooms, and the group builder, so colors come from the
+   surrounding tokens. A room that can't be booked for the dates dims but keeps its photo and words. */
+.rb-room--shut .card__media { filter: grayscale(0.55) brightness(0.8); }
+.rb-room--shut .card__title { opacity: 0.8; }
+.live-status { display: grid; gap: 14px; }
+.live-status__line { margin: 0; font-size: 1rem; line-height: 1.55; color: var(--fg); }
+.live-status__line a { color: inherit; }
+.live-test { margin: 0; padding: 8px 12px; border-radius: 3px; background: rgba(224, 145, 58, 0.18); color: var(--fg); border: 1px solid var(--amber); font-size: 14px; font-weight: 700; }
+.live-minstay { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.live-minstay p { margin: 0; font-weight: 600; color: var(--fg); }
+.live-policy { font-size: var(--fs-small); color: var(--muted); }
+.live-policy summary { cursor: pointer; font-weight: 700; color: var(--fg); }
+.live-policy p { margin: 10px 0 0; white-space: pre-line; line-height: 1.55; }
+.live-rate { display: grid; gap: 6px; }
+.live-rate p { margin: 0; }
+.live-rate__price { font-size: 1.05rem; color: var(--fg); }
+.live-rate__price b { font-family: var(--font-display), Georgia, serif; font-size: 1.6rem; font-weight: 400; }
+.live-rate__sub { margin: 0; font-size: var(--fs-small); line-height: 1.5; color: var(--muted); }

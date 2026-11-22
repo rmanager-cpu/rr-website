@@ -70,6 +70,7 @@ export const sections: Section[] = [
     label: 'Stay',
     tabs: [
       { href: '/stay/rooms', label: 'Rooms' },
+      { href: '/stay/groups', label: 'Groups' },
       { href: '/stay/packages', label: 'Packages' },
       { href: '/stay/guest-info', label: 'Guest info' },
     ],

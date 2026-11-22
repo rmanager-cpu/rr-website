@@ -11,6 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ['/', 1, 'weekly'],
     ['/stay', 0.9, 'monthly'],
     ['/stay/rooms', 0.8, 'monthly'],
+    ['/stay/groups', 0.7, 'monthly'],
     ['/stay/packages', 0.8, 'monthly'],
     ['/stay/guest-info', 0.7, 'monthly'],
     ['/dine', 0.9, 'weekly'],
