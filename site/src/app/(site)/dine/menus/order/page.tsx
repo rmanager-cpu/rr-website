@@ -6,8 +6,9 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { TurkeyPlate } from '@/components/TurkeyPlate';
 import { photos } from '@/content/photos';
 import { business } from '@/content/site';
-import { previewPhase, turkeyPhase } from '@/content/turkey';
+import { previewOnline, previewPhase, turkeyPhase } from '@/content/turkey';
 import { breadcrumbSchema, JsonLd } from '@/lib/schema';
+import { turkeySwitches } from '@/lib/turkey-live';
 
 // Placeholder until online ordering and delivery launch. Kept out of Google (noindex) until it does
 // something; the old Popmenu /order address lands here. Around the leftover-Thanksgiving day
@@ -22,13 +23,15 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default function OrderPage({ searchParams }: { searchParams?: { turkeyPreview?: string } }) {
-  const turkey = previewPhase(searchParams?.turkeyPreview) ?? turkeyPhase();
+export default async function OrderPage({ searchParams }: { searchParams?: { turkeyPreview?: string; turkeyOnline?: string } }) {
+  const switches = await turkeySwitches();
+  const turkey = previewPhase(searchParams?.turkeyPreview) ?? turkeyPhase(new Date(), switches.soldOut);
+  const online = previewOnline(searchParams?.turkeyOnline) ?? switches.online;
   return (
     <>
       <JsonLd data={breadcrumbSchema('Order online', '/dine/menus/order')} />
       <SiteHeader />
-      {turkey === 'off' ? <ComingSoon /> : <TurkeyPlate phase={turkey} />}
+      {turkey === 'off' ? <ComingSoon /> : <TurkeyPlate phase={turkey} online={online} />}
     </>
   );
 }

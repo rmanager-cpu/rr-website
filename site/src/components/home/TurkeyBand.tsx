@@ -10,16 +10,17 @@ import { clockLabel, saleDayTab, saleWeekday, turkeySale, turkeyWays } from '@/c
 
 /** The leftover-Thanksgiving band right under the home page hero (content/turkey.ts): a white card on the
  *  Palisades wash, the plate, the day and the way in. Like the bar along the bottom it works out the phase
- *  in the browser (and again every minute), so the cached home page never needs rebuilding: before opening
- *  it points to /turkey and the phone, from opening straight to Toast. Off the rest of the year. */
+ *  in the browser (and again every minute), so the cached home page never needs rebuilding: it points to
+ *  /turkey and the phone, and from opening straight to Toast once online ordering is switched on. Off the
+ *  rest of the year. */
 export function TurkeyBand() {
-  const phase = useTurkeyPhase();
+  const { phase, online } = useTurkeyPhase();
   if (phase === 'off') return null;
 
-  const open = phase === 'open';
+  const orderOnline = phase === 'open' && online;
   const opens = clockLabel(turkeySale.opensAt);
   const day = phase === 'soon' ? saleWeekday() : 'Today';
-  const when = open ? 'Serving now until they’re gone' : `${day === 'Today' ? 'From' : `${day} from`} ${opens} until they’re gone`;
+  const when = phase === 'open' ? 'Serving now until they’re gone' : `${day === 'Today' ? 'From' : `${day} from`} ${opens} until they’re gone`;
   const tab = saleDayTab();
 
   return (
@@ -41,9 +42,9 @@ export function TurkeyBand() {
               {when}
               {turkeySale.price ? <> · <em>${turkeySale.price}</em></> : null}
             </p>
-            <p className="hm-turkey__ways">{turkeyWays()}</p>
+            <p className="hm-turkey__ways">{turkeyWays(online)}</p>
             <div className="btn-row">
-              {open ? (
+              {orderOnline ? (
                 <>
                   <a className="btn" href={turkeySale.orderUrl}>Order online</a>
                   <Link className="btn btn--ghost" href="/turkey">Details</Link>
