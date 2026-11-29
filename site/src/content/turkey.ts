@@ -68,8 +68,8 @@ export const turkeySale: TurkeySale = {
   onlineOrdering: true,
   soldOut: false,
   orderUrl: 'https://order.toasttab.com/online/river-ranch-lodge-restaurant-2285-river-rd',
-  // Management, 2026-11-29 ~1:40 PM: out of green bean casserole; Brussels sprouts replace it and the mashed potatoes come off.
-  plate: 'roast turkey, stuffing and gravy, Brussels sprouts and cranberry sauce',
+  // Management, 2026-11-29 ~1:40 PM: out of green bean casserole, so Brussels sprouts replace it (mashed potatoes stay; corrected ~2:05 PM).
+  plate: 'roast turkey, stuffing, mashed potatoes and gravy, Brussels sprouts and cranberry sauce',
   finePrint: 'Plus tax. A 3% fee applies to credit card payments.',
 };
 
