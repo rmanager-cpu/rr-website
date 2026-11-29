@@ -39,7 +39,7 @@ export function TurkeyBand() {
           <div className="hm-turkey__body">
             <p className="label label--accent">{day} only</p>
             <Lines as="h2" id="turkey-h" className="display-m hm-turkey__title" delay={150} lines={['Thanksgiving,', <em key="w">one more time.</em>]} />
-            <p className="hm-turkey__plate">The plate we served on Thanksgiving: {turkeySale.plate}.</p>
+            <p className="hm-turkey__plate">Today’s plate: {turkeySale.plate}.</p>
             <p className="hm-turkey__when">{when}</p>
             {prices.length > 0 && (
               <div className="hm-turkey__price">

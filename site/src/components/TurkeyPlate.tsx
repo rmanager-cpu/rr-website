@@ -27,7 +27,7 @@ export function TurkeyPlate({ phase, online }: { phase: Exclude<TurkeyPhase, 'of
           <p className="label label--accent" data-reveal>Leftover Thanksgiving · {day} only</p>
           <Lines as="h1" className="display-l" lines={['Thanksgiving,', <em key="w">one more time.</em>]} />
           <p className="lede" data-reveal data-reveal-delay="150">
-            The plate we served on Thanksgiving: {turkeySale.plate}.{count} When they’re gone, they’re gone.
+            Today’s plate: {turkeySale.plate}.{count} When they’re gone, they’re gone.
           </p>
           <div className="btn-row" data-reveal data-reveal-delay="200">
             {orderOnline && <a href={turkeySale.orderUrl} className="btn">{orderLabel(online)}</a>}
