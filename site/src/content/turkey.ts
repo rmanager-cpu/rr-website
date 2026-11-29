@@ -48,15 +48,19 @@ type TurkeySale = {
 export const turkeySale: TurkeySale = {
   date: '2026-11-29',
   opensAt: '12:00',
-  dineInFrom: '17:00',
+  // Management, 2026-11-29: dine in, carryout and online ordering all from noon; roughly 50 plates.
+  dineInFrom: '12:00',
   closesAt: '21:00',
-  plates: null,
+  plates: 50,
   price: 18,
   delivery: false,
-  onlineOrdering: false,
+  // Checked 2026-11-29 ~5:30 AM in a real browser: the Toast page lists only the $18 Leftover Thanksgiving
+  // Plate (bar and merchandise menus hidden online), stock count 50, online hours 12:00-21:00 today.
+  // Toast ordering itself is switched on at noon; the buttons only say Order online from `opensAt`.
+  onlineOrdering: true,
   soldOut: false,
   orderUrl: 'https://order.toasttab.com/online/river-ranch-lodge-restaurant-2285-river-rd',
-  plate: 'roast turkey and the Thanksgiving sides',
+  plate: 'roast turkey, stuffing, mashed potatoes and gravy, green bean casserole and cranberry sauce',
 };
 
 /** off: nothing shows. soon: the day or two before. today: the day itself, before opening. open: the sale is on. */
