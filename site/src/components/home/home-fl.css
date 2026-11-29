@@ -53,6 +53,30 @@
   .hm-hero__name, .hm-hero__sub { animation: none; }
 }
 
+/* ---------- leftover Thanksgiving (components/home/TurkeyBand.tsx), around the sale day only ----------
+   A white card on the Palisades wash straight after the hero: the plate photo with Coming up's date tab,
+   then the plate, the day, the price and the way in. Coming up's own top padding spaces what follows. */
+.hm-turkey { padding-block: clamp(48px, 6vw, 96px) 0; background: transparent; }
+.hm-turkey__card { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); background: var(--white); border: 1px solid var(--rule); box-shadow: var(--shadow); }
+.hm-turkey__card .hm-turkey__photo { aspect-ratio: auto; min-height: 440px; }
+.hm-turkey__photo > img { object-position: 50% 58%; }
+.hm-turkey__body { display: grid; align-content: center; justify-items: start; gap: 18px; padding: clamp(28px, 4.4vw, 72px); }
+.hm-turkey__body > * { margin: 0; }
+.hm-turkey__title { font-size: clamp(2.7rem, 4.6vw, 4.6rem); }
+.hm-turkey__plate { max-width: 30em; font-size: var(--fs-lede); line-height: 1.5; text-wrap: pretty; }
+.hm-turkey__when { font-family: var(--font-display), Georgia, serif; font-size: clamp(1.45rem, 2vw, 1.9rem); line-height: 1.15; }
+.hm-turkey__when em { font-style: italic; color: var(--accent); }
+.hm-turkey__ways { font-size: var(--fs-small); color: var(--muted); }
+.hm-turkey .btn-row { margin-top: 6px; }
+@media (max-width: 860px) {
+  .hm-turkey__card { grid-template-columns: minmax(0, 1fr); }
+  .hm-turkey__card .hm-turkey__photo { aspect-ratio: 4 / 3; min-height: 0; }
+}
+@media (max-width: 480px) {
+  .hm-turkey__body { gap: 14px; padding: 26px 22px 28px; }
+  .hm-turkey .btn { padding-inline: 20px; }
+}
+
 /* ---------- Coming up ----------
    A plain see-through section: the hero's morning fades into the Palisades wash, and the wash settles
    into solid snow white a little way down. Up to three event cards, picked by staff in the editor. */

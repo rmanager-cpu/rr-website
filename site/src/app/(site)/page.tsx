@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { HomeHero } from '@/components/home/HomeHero';
+import { TurkeyBand } from '@/components/home/TurkeyBand';
 import { buildComingUp } from '@/components/home/comingUp';
 import { spoken } from '@/components/calendar/days';
 import { Lines } from '@/components/fl/Lines';
@@ -44,6 +45,9 @@ export default async function Home() {
 
       {/* 1. Night into first light (the First Light hero; its morning fades into the Palisades wash) */}
       <HomeHero />
+
+      {/* 1b. Leftover Thanksgiving plates (content/turkey.ts): shows itself around the sale day only */}
+      <TurkeyBand />
 
       {/* 2. Coming up: the next big events staff picked in the editor, then the river cam */}
       <section className="section hm-next" id="today" aria-labelledby="today-h">

@@ -1,16 +1,18 @@
 // Leftover Thanksgiving turkey plates (management, Nov 2026): one day, online orders from noon until the
-// plates run out. The bar along the bottom of every public page (components/TurkeyBar.tsx) and the
-// /dine/menus/order page both read this file, so the day, the price and the wording live only here.
+// plates run out. The bar along the bottom of every public page (components/TurkeyBar.tsx), the band under
+// the home page hero (components/home/TurkeyBand.tsx), and the /turkey and /dine/menus/order pages (both
+// components/TurkeyPlate.tsx) all read this file, so the day, the price and the wording live only here.
 //
 // Launch: set `date` (and `price`, `delivery`) and ship. Sold out: set `soldOut: true` and ship, or revert
-// the commit. After `closesAt` on `date` both come down by themselves, so a forgotten revert does no harm.
+// the commit. After `closesAt` on `date` they all come down by themselves (/turkey then sends visitors to
+// the menus), so a forgotten revert does no harm.
 
 type TurkeySale = {
   /** The sale day in Tahoe time, YYYY-MM-DD. */
   date: string;
   /** When online orders open, 24-hour Tahoe time. */
   opensAt: string;
-  /** When the bar and the order page come down even if plates are left, 24-hour Tahoe time. */
+  /** When everything comes down even if plates are left, 24-hour Tahoe time. */
   closesAt: string;
   /** Roughly how many plates there are, for the wording only (Toast's stock count does the real counting). */
   plates: number;
@@ -27,11 +29,11 @@ type TurkeySale = {
 };
 
 export const turkeySale: TurkeySale = {
-  date: '2026-11-30',
+  date: '2026-11-29',
   opensAt: '12:00',
   closesAt: '21:00',
   plates: 50,
-  price: null,
+  price: 18,
   delivery: false,
   soldOut: false,
   orderUrl: 'https://order.toasttab.com/online/river-ranch-lodge-restaurant-2285-river-rd',
@@ -93,5 +95,12 @@ export function clockLabel(hhmm: string) {
   return `${hour}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
-/** "Dine in, takeout or delivery." or "Dine in or takeout." */
-export const turkeyWays = () => (turkeySale.delivery ? 'Dine in, takeout or delivery.' : 'Dine in or takeout.');
+/** How guests can get a plate: "Dine in, carryout or order online for pickup." (and delivery when it's on). */
+export const turkeyWays = () =>
+  turkeySale.delivery ? 'Dine in, carryout, or order online for pickup or delivery.' : 'Dine in, carryout or order online for pickup.';
+
+/** The sale day as the home page's date tab reads it: { num: '29', month: 'Nov' }. */
+export function saleDayTab() {
+  const d = new Date(`${turkeySale.date}T12:00:00Z`);
+  return { num: String(d.getUTCDate()), month: new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(d) };
+}

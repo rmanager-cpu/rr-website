@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { clockLabel, previewPhase, saleWeekday, turkeyPhase, turkeySale, type TurkeyPhase } from '@/content/turkey';
+import { clockLabel, saleWeekday, turkeySale } from '@/content/turkey';
+import { useTurkeyPhase } from './useTurkeyPhase';
 import './turkey-bar.css';
 
 const HIDDEN_KEY = `rr-turkey-bar-hidden-${turkeySale.date}`;
@@ -11,10 +12,10 @@ const HIDDEN_KEY = `rr-turkey-bar-hidden-${turkeySale.date}`;
 /** The leftover-turkey bar along the bottom of every public page (content/turkey.ts). It works out the
  *  phase in the browser, so cached pages never need rebuilding, and checks again every minute, so it turns
  *  into "Order online" at opening time without a reload. A guest can hide it for the rest of their visit.
- *  It stays off the order page itself, which says all of this already. */
+ *  It stays off /turkey and the order page, which say all of this already. */
 export function TurkeyBar() {
   const pathname = usePathname();
-  const [phase, setPhase] = useState<TurkeyPhase>('off');
+  const phase = useTurkeyPhase();
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
@@ -23,13 +24,10 @@ export function TurkeyBar() {
     } catch {
       // Storage blocked (private window): the bar just stays.
     }
-    const check = () => setPhase(previewPhase(new URLSearchParams(window.location.search).get('turkeyPreview')) ?? turkeyPhase());
-    check();
-    const timer = window.setInterval(check, 60_000);
-    return () => window.clearInterval(timer);
   }, []);
 
-  if (phase === 'off' || hidden || pathname?.startsWith('/dine/menus/order')) return null;
+  const ownPage = pathname === '/turkey' || pathname?.startsWith('/turkey/') || pathname?.startsWith('/dine/menus/order');
+  if (phase === 'off' || hidden || ownPage) return null;
 
   const hide = () => {
     setHidden(true);
@@ -54,7 +52,7 @@ export function TurkeyBar() {
         {phase === 'open' ? (
           <a className="btn btn--sm turkey-bar__btn" href={turkeySale.orderUrl}>Order online</a>
         ) : (
-          <Link className="btn btn--sm turkey-bar__btn" href="/dine/menus/order">Details</Link>
+          <Link className="btn btn--sm turkey-bar__btn" href="/turkey">Details</Link>
         )}
         <button type="button" className="turkey-bar__close" onClick={hide} aria-label="Hide this">
           ×
