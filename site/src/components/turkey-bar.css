@@ -11,8 +11,9 @@
 }
 .turkey-bar__text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0; line-height: 1.3; }
 .turkey-bar__text strong { font-family: var(--font-display), Georgia, serif; font-size: 1.35rem; font-weight: 400; letter-spacing: -0.005em; color: var(--cream); text-wrap: balance; }
-.turkey-bar__text span { font-size: var(--fs-small); color: var(--muted-light); }
+.turkey-bar__text span { font-size: var(--fs-small); color: var(--muted-light); text-wrap: pretty; }
 .turkey-bar__btn { flex: none; }
+.turkey-bar__short { display: none; }
 .turkey-bar__close {
   flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0;
   border: 0; border-radius: 999px; background: transparent; color: var(--cream);
@@ -26,6 +27,15 @@
   .turkey-bar__text strong { font-size: 1.06rem; }
   .turkey-bar__text span { font-size: 0.78rem; }
   .turkey-bar__btn { padding: 0 14px; letter-spacing: 0.14em; }
+  /* "Order delivery or pickup" doesn't fit beside the text on a phone; the text there already says delivery. */
+  .turkey-bar__long { display: none; }
+  .turkey-bar__short { display: inline; }
   .turkey-bar__close { width: 30px; height: 30px; }
   .turkey-bar-spacer { height: 88px; }
+}
+/* The narrowest phones: keep the title on one line beside the button. */
+@media (max-width: 380px) {
+  .turkey-bar { gap: 6px; }
+  .turkey-bar__text strong { font-size: 0.98rem; }
+  .turkey-bar__btn { padding: 0 12px; letter-spacing: 0.08em; }
 }

@@ -65,7 +65,12 @@
 .hm-turkey__title { font-size: clamp(2.7rem, 4.6vw, 4.6rem); }
 .hm-turkey__plate { max-width: 30em; font-size: var(--fs-lede); line-height: 1.5; text-wrap: pretty; }
 .hm-turkey__when { font-family: var(--font-display), Georgia, serif; font-size: clamp(1.45rem, 2vw, 1.9rem); line-height: 1.15; }
-.hm-turkey__when em { font-style: italic; color: var(--accent); }
+/* The price by category (dine in or takeout, delivery with its fee) and the fine print right under it. */
+.hm-turkey__price { display: grid; gap: 6px; }
+.hm-turkey__price > * { margin: 0; }
+.hm-turkey__prices { display: grid; gap: 4px; padding: 0; list-style: none; font-family: var(--font-display), Georgia, serif; font-size: clamp(1.15rem, 1.5vw, 1.35rem); line-height: 1.3; }
+.hm-turkey__prices em { font-style: italic; color: var(--accent); }
+.hm-turkey__fine { font-size: 0.82rem; line-height: 1.45; color: var(--muted); }
 .hm-turkey__ways { font-size: var(--fs-small); color: var(--muted); }
 .hm-turkey .btn-row { margin-top: 6px; }
 @media (max-width: 860px) {

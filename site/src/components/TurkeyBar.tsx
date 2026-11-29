@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { clockLabel, saleWeekday, turkeySale } from '@/content/turkey';
+import { clockLabel, deliveryOn, dollars, orderLabel, saleWeekday, turkeySale } from '@/content/turkey';
 import { useTurkeyPhase } from './useTurkeyPhase';
 import './turkey-bar.css';
 
@@ -11,10 +11,11 @@ const HIDDEN_KEY = `rr-turkey-bar-hidden-${turkeySale.date}`;
 
 /** The leftover-turkey bar along the bottom of every public page (content/turkey.ts). It works out the
  *  phase in the browser, so cached pages never need rebuilding, and checks again every minute, so it turns
- *  into "Order online" at opening time (once online ordering is switched on) without a reload. A guest can
- *  hide it for the rest of their visit. It stays off /turkey and the order page, which say all of this
- *  already. The spacer under the footer takes the bar's measured height, so a bar that wraps onto more
- *  lines on a narrow phone still never covers the end of the page. */
+ *  into the order button at opening time (once online ordering is on) without a reload. The price it shows
+ *  is the dine in or takeout price, with the delivery fee spelled out beside it. A guest can hide it for
+ *  the rest of their visit. It stays off /turkey and the order page, which say all of this already. The
+ *  spacer under the footer takes the bar's measured height, so a bar that wraps onto more lines on a
+ *  narrow phone still never covers the end of the page. */
 export function TurkeyBar() {
   const pathname = usePathname();
   const { phase, online } = useTurkeyPhase();
@@ -53,18 +54,23 @@ export function TurkeyBar() {
   };
 
   const opens = clockLabel(turkeySale.opensAt);
-  const when = phase === 'open' ? 'Serving now, while they last' : phase === 'today' ? `Today from ${opens}` : `${saleWeekday()} from ${opens}`;
+  const when = phase === 'open' ? 'Serving now' : phase === 'today' ? `Today from ${opens}` : `${saleWeekday()} from ${opens}`;
+  const ways = deliveryOn(online) ? `dine in, takeout or delivery (+${dollars(turkeySale.deliveryFee)} delivery fee)` : 'dine in or takeout';
+  const price = turkeySale.price == null ? '' : ` · ${dollars(turkeySale.price)}`;
 
   return (
     <>
       <div className="turkey-bar-spacer" aria-hidden="true" style={barHeight ? { height: barHeight } : undefined} />
       <aside ref={barRef} className="turkey-bar" aria-label="Leftover Thanksgiving plates">
         <p className="turkey-bar__text">
-          <strong>Leftover Thanksgiving plates{turkeySale.price ? ` · $${turkeySale.price}` : ''}</strong>
-          <span>{when}</span>
+          <strong>Leftover Thanksgiving plates{price}</strong>
+          <span>{when} · {ways}</span>
         </p>
         {phase === 'open' && online ? (
-          <a className="btn btn--sm turkey-bar__btn" href={turkeySale.orderUrl}>Order online</a>
+          <a className="btn btn--sm turkey-bar__btn" href={turkeySale.orderUrl} aria-label={orderLabel(online)}>
+            <span className="turkey-bar__long">{orderLabel(online)}</span>
+            <span className="turkey-bar__short" aria-hidden="true">Order now</span>
+          </a>
         ) : (
           <Link className="btn btn--sm turkey-bar__btn" href="/turkey">Details</Link>
         )}

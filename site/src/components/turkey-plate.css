@@ -1,0 +1,4 @@
+/* The leftover-Thanksgiving plate's price (components/TurkeyPlate.tsx): one line per category, and the fine
+   print right under them, small and muted but still easy to read. */
+.tp-prices > * { display: block; }
+.tp-prices small { margin-top: 6px; font-size: 0.82rem; line-height: 1.45; color: var(--muted); }

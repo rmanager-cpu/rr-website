@@ -6,14 +6,13 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { TurkeyPlate } from '@/components/TurkeyPlate';
 import { photos } from '@/content/photos';
 import { business } from '@/content/site';
-import { previewOnline, previewPhase, turkeyPhase } from '@/content/turkey';
+import { previewOnline, previewPhase, turkeyPhase, turkeySale } from '@/content/turkey';
 import { breadcrumbSchema, JsonLd } from '@/lib/schema';
-import { turkeySwitches } from '@/lib/turkey-live';
 
 // Placeholder until online ordering and delivery launch. Kept out of Google (noindex) until it does
 // something; the old Popmenu /order address lands here. Around the leftover-Thanksgiving day
 // (content/turkey.ts) it shows the turkey plate instead (the same section as /turkey), so it's worked
-// out on every visit.
+// out on every visit from content/turkey.ts.
 export const metadata: Metadata = {
   title: 'Online Ordering & Delivery',
   description: 'Online ordering and delivery from River Ranch in Tahoe City, coming soon.',
@@ -23,10 +22,9 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function OrderPage({ searchParams }: { searchParams?: { turkeyPreview?: string; turkeyOnline?: string } }) {
-  const switches = await turkeySwitches();
-  const turkey = previewPhase(searchParams?.turkeyPreview) ?? turkeyPhase(new Date(), switches.soldOut);
-  const online = previewOnline(searchParams?.turkeyOnline) ?? switches.online;
+export default function OrderPage({ searchParams }: { searchParams?: { turkeyPreview?: string; turkeyOnline?: string } }) {
+  const turkey = previewPhase(searchParams?.turkeyPreview) ?? turkeyPhase();
+  const online = previewOnline(searchParams?.turkeyOnline) ?? turkeySale.onlineOrdering;
   return (
     <>
       <JsonLd data={breadcrumbSchema('Order online', '/dine/menus/order')} />

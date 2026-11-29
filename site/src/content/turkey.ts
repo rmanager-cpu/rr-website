@@ -1,76 +1,71 @@
 // Leftover Thanksgiving turkey plates (management, Nov 2026): one day, from noon until the plates run out.
 // The bar along the bottom of every public page (components/TurkeyBar.tsx), the band under the home page
 // hero (components/home/TurkeyBand.tsx), and the /turkey and /dine/menus/order pages (both
-// components/TurkeyPlate.tsx) all read this file, so the day, the price and the wording live only here.
+// components/TurkeyPlate.tsx) all read this file and nothing else, so the day, the prices and the wording
+// live only here. Changing anything on the day (sold out, online ordering off) means editing this file and
+// shipping; there is no switch outside it.
 //
-// Before launch, only management's answers go in here: the count (`plates`), what's on the plate
-// (`plate`), and when the dining room serves it (`dineInFrom`). Until someone has opened `orderUrl` in a
-// real browser and seen ONLY the turkey plate there (bar and merchandise menus hidden, pickup only, the
-// sale hours, a stock count set), `onlineOrdering` stays false and every button says Details or the phone
-// number instead of Order online.
-//
-// On the day, two switches can flip WITHOUT a deploy when the Vercel project has an Edge Config connected
-// (lib/turkey-live.ts): `turkeyOnline` (true once Toast is checked) and `turkeySoldOut` (true when the last
-// plate is gone). Without Edge Config, set `onlineOrdering` / `soldOut` here and ship. After `closesAt` on
-// `date` everything comes down by itself (/turkey then sends visitors to the menus), so a forgotten revert
-// does no harm.
+// Every place that shows a price shows it by category (dine in or takeout, and delivery with its fee), with
+// the fine print (`finePrint`) beside it. That's a compliance requirement, so keep the three together.
+// After `closesAt` on `date` everything comes down by itself (/turkey then sends visitors to the menus), so
+// a forgotten revert does no harm.
 
 type TurkeySale = {
   /** The sale day in Tahoe time, YYYY-MM-DD. */
   date: string;
-  /** When the sale starts (carryout, and online orders once they're on), 24-hour Tahoe time. */
+  /** When the sale starts (takeout, and online orders once they're on), 24-hour Tahoe time. */
   opensAt: string;
-  /** When the dining room serves it, 24-hour Tahoe time. Sunday's published hours (content/site.ts) are
-   *  breakfast until 11:30 and dinner from 5, so this says dinner until management confirms the dining
-   *  room is open from `opensAt`; then set it to the same time and the wording merges. */
+  /** When the dining room serves it, 24-hour Tahoe time. Later than `opensAt` and the wording says dine
+   *  in from then; the same time and the wording merges. */
   dineInFrom: string;
   /** When everything comes down even if plates are left, 24-hour Tahoe time. */
   closesAt: string;
   /** Roughly how many plates there are, or null to leave the count off. Management's number only
    *  (Toast's stock count does the real counting). */
   plates: number | null;
-  /** Dollars per plate, or null to leave the price off. */
+  /** Dollars per plate for dine in or takeout (and before the fee for delivery), or null to leave every
+   *  price off. */
   price: number | null;
-  /** True when Toast delivery (Uber Direct) is switched on for the day. */
+  /** True when delivery is on for the day: ordered on our website, through `orderUrl`. */
   delivery: boolean;
-  /** True only once Toast Online Ordering has been checked in a real browser (see above). Edge Config's
-   *  `turkeyOnline` overrides it on the day. */
+  /** Dollars added to a delivery order, shown with every price while `delivery` is on. */
+  deliveryFee: number;
+  /** True once Toast Online Ordering is checked and taking the day's orders (pickup, and delivery when
+   *  it's on). False hides every order button and delivery, and the phone number leads instead. */
   onlineOrdering: boolean;
-  /** Set to true and ship once the last plate is gone (or set Edge Config's `turkeySoldOut`). */
+  /** Set to true and ship once the last plate is gone. */
   soldOut: boolean;
   /** Toast Online Ordering, set up for the day to show the turkey plate and nothing else. */
   orderUrl: string;
-  /** What's on the plate. Generic until management confirms the sides; then, for example, "roast turkey,
-   *  stuffing, mashed potatoes and gravy, green bean casserole and cranberry sauce". */
+  /** What's on the plate. */
   plate: string;
+  /** The fine print that goes with every price. */
+  finePrint: string;
 };
 
 export const turkeySale: TurkeySale = {
   date: '2026-11-29',
   opensAt: '12:00',
-  // Management, 2026-11-29: dine in, carryout and online ordering all from noon; roughly 50 plates.
+  // Management, 2026-11-29: dine in, takeout and online orders all from noon; roughly 50 plates.
   dineInFrom: '12:00',
   closesAt: '21:00',
   plates: 50,
   price: 18,
-  delivery: false,
+  // Management, 2026-11-29: testing delivery today, $18 plus a $4.99 delivery fee, ordered on our website.
+  delivery: true,
+  deliveryFee: 4.99,
   // Checked 2026-11-29 ~5:30 AM in a real browser: the Toast page lists only the $18 Leftover Thanksgiving
   // Plate (bar and merchandise menus hidden online), stock count 50, online hours 12:00-21:00 today.
-  // Toast ordering itself is switched on at noon; the buttons only say Order online from `opensAt`.
+  // Toast ordering itself is switched on at noon; the order buttons only show from `opensAt`.
   onlineOrdering: true,
   soldOut: false,
   orderUrl: 'https://order.toasttab.com/online/river-ranch-lodge-restaurant-2285-river-rd',
   plate: 'roast turkey, stuffing, mashed potatoes and gravy, green bean casserole and cranberry sauce',
+  finePrint: 'Plus tax. A 3% fee applies to credit card payments.',
 };
 
 /** off: nothing shows. soon: the day or two before. today: the day itself, before opening. open: the sale is on. */
 export type TurkeyPhase = 'off' | 'soon' | 'today' | 'open';
-
-/** The switches that may flip on the day (lib/turkey-live.ts reads them from Edge Config when it's set up). */
-export type TurkeySwitches = { soldOut: boolean; online: boolean };
-
-/** The switches as this file sets them. */
-export const fileSwitches = (): TurkeySwitches => ({ soldOut: turkeySale.soldOut, online: turkeySale.onlineOrdering });
 
 const tahoeClock = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Los_Angeles',
@@ -91,9 +86,9 @@ function tahoeNow(now: Date) {
 /** Whole days since 1970 for a YYYY-MM-DD date, so two dates can be subtracted. */
 const dayNumber = (ymd: string) => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10))) / 86_400_000;
 
-/** Where the sale is at a moment, in Tahoe time. */
-export function turkeyPhase(now: Date = new Date(), soldOut: boolean = turkeySale.soldOut): TurkeyPhase {
-  if (soldOut) return 'off';
+/** Where the sale is at a moment, in Tahoe time. Sold out (in this file) takes everything down. */
+export function turkeyPhase(now: Date = new Date()): TurkeyPhase {
+  if (turkeySale.soldOut) return 'off';
   const { date, time } = tahoeNow(now);
   const daysAhead = dayNumber(turkeySale.date) - dayNumber(date);
   if (daysAhead === 0) {
@@ -131,18 +126,49 @@ export function clockLabel(hhmm: string) {
   return `${hour}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
-/** How guests can get a plate, as one sentence. Online ordering (and delivery) only when it's on, and dine
- *  in at its own time when the dining room starts serving it later than the sale opens. */
+/** 18 reads "$18", 4.99 reads "$4.99". */
+export function dollars(amount: number) {
+  const cents = Math.round(amount * 100);
+  return cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
+}
+
+/** True when delivery can be ordered: it's on for the day and so is online ordering. */
+export const deliveryOn = (online: boolean) => online && turkeySale.delivery;
+
+/** The price by category, for every place that shows one: "Dine in or takeout" $18, and while delivery
+ *  is on, "Delivery" $18 + $4.99 delivery fee (`total` $22.99). Empty when the price is off. Always shown
+ *  with `turkeySale.finePrint`. */
+export function turkeyPrices(online: boolean): { label: string; price: string; total?: string }[] {
+  const { price, deliveryFee } = turkeySale;
+  if (price == null) return [];
+  const rows: { label: string; price: string; total?: string }[] = [{ label: 'Dine in or takeout', price: dollars(price) }];
+  if (deliveryOn(online)) {
+    rows.push({ label: 'Delivery', price: `${dollars(price)} + ${dollars(deliveryFee)} delivery fee`, total: dollars(price + deliveryFee) });
+  }
+  return rows;
+}
+
+/** The main order button: "Order delivery or pickup", or "Order pickup" without delivery. */
+export const orderLabel = (online: boolean) => (deliveryOn(online) ? 'Order delivery or pickup' : 'Order pickup online');
+
+/** Before opening, when online orders start: "Delivery and pickup orders open at noon." */
+export function ordersOpenNote(phase: TurkeyPhase, online: boolean) {
+  const kinds = deliveryOn(online) ? 'Delivery and pickup orders' : 'Pickup orders';
+  const at = clockLabel(turkeySale.opensAt);
+  return phase === 'soon' ? `${kinds} open ${saleWeekday()} at ${at}.` : `${kinds} open at ${at}.`;
+}
+
+/** How guests can get a plate, as one sentence: dine in, takeout, and delivery when it's on. Dine in at its
+ *  own time when the dining room starts serving it later than the sale opens. */
 export function turkeyWays(online: boolean) {
   const opens = clockLabel(turkeySale.opensAt);
-  const onlineWay = `order online for pickup${turkeySale.delivery ? ' or delivery' : ''}`;
   if (turkeySale.dineInFrom <= turkeySale.opensAt) {
-    return online ? `Dine in, carryout or ${onlineWay}.` : 'Dine in or carryout: call ahead and we’ll have yours ready.';
+    if (deliveryOn(online)) return 'Dine in, takeout or delivery.';
+    return online ? 'Dine in, takeout or order online for pickup.' : 'Dine in or takeout: call ahead and we’ll have yours ready.';
   }
   const dineIn = `dine in from ${clockLabel(turkeySale.dineInFrom)}`;
-  return online
-    ? `Carryout or ${onlineWay} from ${opens}, ${dineIn}.`
-    : `Carryout from ${opens} (call ahead and we’ll have yours ready), ${dineIn}.`;
+  if (deliveryOn(online)) return `Takeout or delivery from ${opens}, ${dineIn}.`;
+  return online ? `Takeout or online pickup orders from ${opens}, ${dineIn}.` : `Takeout from ${opens} (call ahead and we’ll have yours ready), ${dineIn}.`;
 }
 
 /** The sale day as the home page's date tab reads it: { num: '29', month: 'Nov' }. */
