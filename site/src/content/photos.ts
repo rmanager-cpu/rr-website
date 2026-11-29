@@ -24,6 +24,7 @@ export const photos = {
   lantern: p('table-lantern-fireplace', 1800, 1200, 'A table lantern glowing with the fire behind it'),
   serverWine: p('server-pouring-wine-fireplace', 1200, 1800, 'A server pouring wine by the fireplace'),
   scallops: p('seared-scallops-risotto', 1800, 1200, 'Seared scallops over risotto'),
+  thanksgivingPlate: p('thanksgiving-turkey-plate', 1800, 1350, 'A Thanksgiving plate: sliced roast turkey and mashed potatoes under gravy, stuffing, green bean casserole and cranberry sauce'),
   ravioli: p('butternut-ravioli', 1800, 1200, 'Butternut squash ravioli with spinach, crispy sage and pepitas'),
   catchOfTheDay: p('catch-of-the-day-swordfish-farro', 1122, 1402, 'Catch of the day: swordfish over farro'),
   cobbler: p('skillet-cobbler-ice-cream', 1800, 1200, 'Skillet cobbler with ice cream'),
