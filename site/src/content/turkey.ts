@@ -3,10 +3,13 @@
 // hero (components/home/TurkeyBand.tsx), and the /turkey and /dine/menus/order pages (both
 // components/TurkeyPlate.tsx) all read this file and nothing else, so the day, the prices and the wording
 // live only here. Changing anything on the day (sold out, online ordering off) means editing this file and
-// shipping; there is no switch outside it.
+// shipping; there is no switch outside it. Pages go by the clock alone, so until `soldOut` ships every page
+// keeps saying "Serving now" and sends guests to the order page: ship it the moment the last plate goes
+// (the first website step of /turkey-done), not the next morning.
 //
 // Every place that shows a price shows it by category (dine in or takeout, and delivery with its fee), with
-// the fine print (`finePrint`) beside it. That's a compliance requirement, so keep the three together.
+// the fine print (`finePrint`) beside it. That's a compliance requirement, so keep the three together. The
+// bar along the bottom has no room for all three, so it shows no price at all.
 // After `closesAt` on `date` everything comes down by itself (/turkey then sends visitors to the menus), so
 // a forgotten revert does no harm.
 
@@ -52,6 +55,11 @@ export const turkeySale: TurkeySale = {
   plates: 50,
   price: 18,
   // Management, 2026-11-29: testing delivery today, $18 plus a $4.99 delivery fee, ordered on our website.
+  // Toast, set ~6:00 AM 11/29 and published: the "Delivery Charge" service charge is $4.99 (normally $3.99)
+  // and the "> 6 miles" $1.75 fee is off for delivery today, so every delivery order pays $4.99. Delivery
+  // itself (Uber Direct through Toast Delivery Services) is switched on at noon with online ordering.
+  // If at noon the Toast page doesn't offer delivery at $4.99, set this to false and ship: every page then
+  // falls back to dine in, takeout and pickup, and the prices stay right.
   delivery: true,
   deliveryFee: 4.99,
   // Checked 2026-11-29 ~5:30 AM in a real browser: the Toast page lists only the $18 Leftover Thanksgiving

@@ -47,6 +47,7 @@ export function TurkeyBand() {
                   {prices.map((p) => (
                     <li key={p.label}>
                       {p.label}: <em>{p.price}</em>
+                      {p.total ? ` (${p.total})` : ''}
                     </li>
                   ))}
                 </ul>
