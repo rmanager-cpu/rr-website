@@ -66,7 +66,8 @@ export const turkeySale: TurkeySale = {
   // Plate (bar and merchandise menus hidden online), stock count 50, online hours 12:00-21:00 today.
   // Toast ordering itself is switched on at noon; the order buttons only show from `opensAt`.
   onlineOrdering: true,
-  soldOut: false,
+  // Management, 2026-11-29 ~9:10 PM: sale over ("Shut it all down. We're done.").
+  soldOut: true,
   orderUrl: 'https://order.toasttab.com/online/river-ranch-lodge-restaurant-2285-river-rd',
   // Management, 2026-11-29 ~1:40 PM: out of green bean casserole, so Brussels sprouts replace it (mashed potatoes stay; corrected ~2:05 PM).
   plate: 'roast turkey, stuffing, mashed potatoes and gravy, Brussels sprouts and cranberry sauce',
