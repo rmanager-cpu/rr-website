@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next';
 import { Motion } from '@/components/fl/Motion';
 import { SeasonWash } from '@/components/SeasonWash';
 import { SiteFooter } from '@/components/SiteFooter';
+import { PrimeRibBar } from '@/components/PrimeRibBar';
 import { TurkeyBar } from '@/components/TurkeyBar';
 
 /** Public pages: main content, the Fireside footer and the scroll motion. SeasonWash renders only on
@@ -16,6 +17,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <main id="main">{children}</main>
       <SiteFooter />
       <TurkeyBar />
+      <PrimeRibBar />
       <Motion />
       <Analytics />
     </>
