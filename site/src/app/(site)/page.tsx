@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { HomeHero } from '@/components/home/HomeHero';
+import { PrimeRibBand } from '@/components/home/PrimeRibBand';
 import { TurkeyBand } from '@/components/home/TurkeyBand';
 import { buildComingUp } from '@/components/home/comingUp';
 import { spoken } from '@/components/calendar/days';
@@ -48,6 +49,8 @@ export default async function Home() {
 
       {/* 1b. Leftover Thanksgiving plates (content/turkey.ts): shows itself around the sale day only */}
       <TurkeyBand />
+      {/* Thursday Night Carve (content/prime-rib.ts): around each Thursday it runs */}
+      <PrimeRibBand />
 
       {/* 2. Coming up: the next big events staff picked in the editor, then the river cam */}
       <section className="section hm-next" id="today" aria-labelledby="today-h">
