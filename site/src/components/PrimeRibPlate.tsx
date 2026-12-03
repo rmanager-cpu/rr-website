@@ -20,7 +20,7 @@ export function PrimeRibPlate({ phase, night }: { phase: Exclude<PrimeRibPhase, 
           <p className="label label--accent" data-reveal>Thursday Night Carve · {tonight ? 'Tonight' : nightLabel(night)}</p>
           <Lines as="h1" className="display-l" lines={['Prime rib,', <em key="w">Thursday night.</em>]} />
           <p className="lede" data-reveal data-reveal-delay="150">
-            Slow-roasted prime rib, carved to order, about {primeRib.plates} a night. Pair it with {primeRib.pairing}. When it’s gone, it’s gone.
+            Slow-roasted prime rib, carved to order, about {primeRib.plates} a night. In the dining room, pair it with {primeRib.pairing}. When it’s gone, it’s gone.
           </p>
           <div className="btn-row" data-reveal data-reveal-delay="200">
             {orderOnline && <a href={primeRib.orderUrl} className="btn">Order takeout or delivery</a>}
