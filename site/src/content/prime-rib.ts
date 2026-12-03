@@ -23,7 +23,7 @@ export const primeRib = {
   /** Plates per night (management: 12). Toast's stock count does the real counting. */
   plates: 12,
   price: 49,
-  /** Prime rib with the Johanson Cabernet. Management, 2026-12-03: $59. */
+  /** Prime rib with the Johanson Cabernet. Management, 2026-12-03: $59, dine in only (no wine to go). */
   pairingPrice: 59,
   pairing: 'Johanson Estate Cabernet Sauvignon',
   /** Toast's regular delivery charge (normally $3.99; more over 6 miles), so delivery reads "from". */
@@ -93,7 +93,7 @@ const dollars = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)
 export function primeRibPrices(): { label: string; price: string }[] {
   const rows = [
     { label: 'Prime rib, dine in or takeout', price: dollars(primeRib.price) },
-    { label: `With ${primeRib.pairing}`, price: dollars(primeRib.pairingPrice) },
+    { label: `With ${primeRib.pairing} (dine in only)`, price: dollars(primeRib.pairingPrice) },
   ];
   if (primeRib.delivery && primeRib.onlineOrdering) rows.push({ label: 'Delivery', price: `${dollars(primeRib.price)} + delivery fee (from ${dollars(primeRib.deliveryFrom)})` });
   return rows;
