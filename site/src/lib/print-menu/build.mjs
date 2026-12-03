@@ -253,7 +253,8 @@ export async function imposeTwoUp(pdfBytes, mode = 'pairs') {
   const embedded = await out.embedPages(srcPages);
   const links = srcPages.map((p) => ({ box: p.getMediaBox(), links: pageLinks(p) }));
   const W = 612, H = 792, mid = H / 2, tick = 16; // portrait letter, in points
-  const sheets = mode === 'copies'
+  // A one-page half sheet prints as two copies side by side either way: half a blank sheet helps no one.
+  const sheets = mode === 'copies' || embedded.length === 1
     ? embedded.map((_, i) => [i, i])
     : embedded.flatMap((_, i) => (i % 2 ? [] : [[i, i + 1 < embedded.length ? i + 1 : null]]));
   // Rotating a 5.5x8.5 page 90° clockwise about its corner makes it 8.5 wide x 5.5 tall,
