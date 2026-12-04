@@ -3,8 +3,8 @@
 //
 // For a ski date D (Pacific time): "the night before" is D-1 6 PM to D 6 AM, "the ski day" is D 6 AM to 6 PM.
 // NWS snow comes in bins (usually 6 hours, on UTC hours) that straddle those boundaries, so night snow is
-// given three ways: `low` counts only bins wholly inside the night (what a "fresh snow" claim may use),
-// `est` splits straddling bins by time (an estimate, flagged), `high` counts every bin that touches it.
+// given three ways: `low` counts only bins wholly inside the night, `est` splits straddling bins by time
+// (the best estimate, what the site shows), `high` counts every bin that touches it (the "up to").
 // Anything missing stays null; nothing is invented.
 
 export type GridSeries = { uom?: string; values: { validTime: string; value: number | null }[] };
@@ -138,10 +138,10 @@ export function dayWeather(g: Grid, skiDate: string): DayWeather {
   };
 }
 
-/** True only when every number is known and passes. Night snow counts only bins wholly in the night. */
+/** True only when every number is known and passes. Night snow is the best estimate (time-split bins). */
 export function isBluebird(w: DayWeather, r: BluebirdRules = BLUEBIRD): boolean {
   if (!w.night || w.popMax === null || w.skyMax === null || w.gustMax === null) return false;
-  return w.night.low >= r.minNightSnowIn && w.popMax <= r.maxPop && w.skyMax <= r.maxSky && w.gustMax < r.maxGustMph;
+  return w.night.est >= r.minNightSnowIn && w.popMax <= r.maxPop && w.skyMax <= r.maxSky && w.gustMax < r.maxGustMph;
 }
 
 /** The grid's elevation in feet, or null. */
@@ -153,11 +153,24 @@ export function elevationFt(g: Grid): number | null {
 
 // ---- NOAA GFS outlook (days past the NWS grid) ----------------------------------------------------
 // One GFS grid point (0.25 degrees, about 17 miles) covers the whole area, so the outlook is one regional
-// line per day, never an upper/lodge split, and never inches of snow.
+// line per day, never an upper/lodge split. Its inches are estimates, worked out one way and said so on the
+// page: precipitation (mm of water) x the share falling as snow / 25.4 x 10 (ten inches of snow per inch of
+// water, the standard ratio; never raised to make a number look bigger).
 
 /** One six-hour GFS bin ending at `endMs`. */
 export type GfsBin = { endMs: number; precipMm: number | null; snowFrac: number | null; cloudPct: number | null };
-export type Outlook = { kind: 'snow' | 'mix' | 'dry'; sky: 'clear' | 'some' | 'cloudy' | null };
+export type Outlook = {
+  kind: 'snow' | 'mix' | 'dry';
+  sky: 'clear' | 'some' | 'cloudy' | null;
+  /** estimated inches of snow, about 4 PM to 4 AM and 4 AM to 4 PM Pacific, at 10:1 */
+  nightIn: number;
+  dayIn: number;
+};
+
+/** Snow-to-liquid ratio for GFS estimates: the standard 10:1. */
+export const SNOW_RATIO = 10;
+const snowIn = (bs: GfsBin[]) =>
+  Math.round((bs.reduce((s, b) => s + (b.precipMm as number) * (b.snowFrac as number), 0) / 25.4) * SNOW_RATIO * 10) / 10;
 
 /**
  * The outlook for a ski date: its four bins from 4 PM the day before to 4 PM (Pacific, about), which are the
@@ -174,5 +187,25 @@ export function outlookDay(bins: GfsBin[], skiDate: string): Outlook | null {
   // Daytime sky: the bins ending 18 and 24 UTC (10 AM to 4 PM Pacific, about).
   const day2 = [got[2]!.cloudPct, got[3]!.cloudPct];
   const cloud = day2.every((c) => c !== null) ? ((day2[0] as number) + (day2[1] as number)) / 2 : null;
-  return { kind, sky: cloud === null ? null : cloud <= 30 ? 'clear' : cloud <= 70 ? 'some' : 'cloudy' };
+  return {
+    kind,
+    sky: cloud === null ? null : cloud <= 30 ? 'clear' : cloud <= 70 ? 'some' : 'cloudy',
+    nightIn: snowIn([got[0]!, got[1]!]),
+    dayIn: snowIn([got[2]!, got[3]!]),
+  };
+}
+
+// ---- Snow on the ground (NRCS SNOTEL) --------------------------------------------------------------
+
+export type SnowDepth = { inches: number; at: string };
+
+/** The newest snow-depth reading in an NRCS AWDB answer, or null. `at` is the station's local time. */
+export function latestDepth(json: unknown): SnowDepth | null {
+  const rows = (json as { data?: { stationElement?: { elementCode?: string }; values?: { date: string; value: number | null }[] }[] }[])?.[0]?.data
+    ?.find((d) => d.stationElement?.elementCode === 'SNWD')?.values ?? [];
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const v = rows[i];
+    if (typeof v?.value === 'number' && v.value >= 0) return { inches: Math.round(v.value), at: v.date };
+  }
+  return null;
 }

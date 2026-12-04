@@ -9,6 +9,7 @@ import { spoken } from '@/components/calendar/days';
 import { Lines } from '@/components/fl/Lines';
 import { RiverCam } from '@/components/RiverCam';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SkiHomeCard } from '@/components/SkiHomeCard';
 import { photos, homePhotos } from '@/content/photos';
 import { hours, lodging } from '@/content/site';
 import { todayInTahoe } from '@/lib/events/recurrence';
@@ -51,6 +52,8 @@ export default async function Home() {
       <TurkeyBand />
       {/* Thursday Night Carve (content/prime-rib.ts): around each Thursday it runs */}
       <PrimeRibBand />
+      {/* Ski & Stay deal card: only while a deal is live and management has it on (/admin/ski) */}
+      <SkiHomeCard />
 
       {/* 2. Coming up: the next big events staff picked in the editor, then the river cam */}
       <section className="section hm-next" id="today" aria-labelledby="today-h">

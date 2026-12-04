@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { editor, isSignedIn } from '@/lib/admin/session';
 import {
   adjustStock, cancelBooking, createOffer, declineOffer, endOffer, markBooked, markIssued, moveStock,
-  publishOffer, setMode, setPaused, SkiError,
+  publishOffer, setDisplay, setMode, setPaused, SkiError,
 } from '@/lib/skistay/store';
 
 // Staff actions for /admin/ski. Each one checks the sign-in, does one thing, and comes back to the page
@@ -34,6 +34,7 @@ async function run(fn: () => Promise<unknown>, ok: string): Promise<never> {
   }
   revalidatePath(PAGE);
   revalidatePath('/stay/packages');
+  revalidatePath('/api/ski/live');
   redirect(`${PAGE}?${err ? `err=${encodeURIComponent(err)}` : `ok=${encodeURIComponent(ok)}`}`);
 }
 
@@ -153,4 +154,13 @@ export async function pause(paused: boolean) {
 export async function mode(m: 'suggest' | 'auto') {
   guard();
   await run(() => setMode(m, editor()), m === 'auto' ? 'Auto: the evaluator can publish within the limits.' : 'Suggest: every offer waits for a yes here.');
+}
+
+export async function display(form: FormData) {
+  guard();
+  const b = str(form, 'banner');
+  const banner = b === 'top' || b === 'bottom' ? b : 'off';
+  const home = str(form, 'home') === 'on';
+  await run(() => setDisplay({ banner, home }, editor()),
+    `Saved. Banner: ${banner === 'off' ? 'off' : `${banner} of the page`}. Home page card: ${home ? 'on' : 'off'}. Both show only while a deal is live.`);
 }

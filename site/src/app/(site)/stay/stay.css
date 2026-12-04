@@ -134,18 +134,3 @@ html.fl-motion .sty-curtain .sty-curtain__morning { opacity: 0; }
 /* .rows and .facts reset their own margins; keep the stack rhythm above them */
 .stack-l > :is(.sty-amenities, .facts) { margin-top: 2.4rem; }
 
-/* Ski & Stay: 15-day Palisades forecast under the live offer */
-.sty-wx { margin-top: 32px; display: grid; gap: 12px; }
-.sty-wx-days { list-style: none; margin: 0; padding: 0 0 6px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(92px, 1fr); gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; }
-.sty-wx-day { scroll-snap-align: start; display: grid; align-content: start; gap: 4px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; }
-.sty-wx-day.is-ski { border-color: var(--forest); box-shadow: inset 0 0 0 1px var(--forest); }
-.sty-wx-day.is-beyond { opacity: .6; }
-.sty-wx-date b { display: block; }
-.sty-wx-badge, .sty-wx-ski { justify-self: start; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.sty-wx-badge { color: var(--forest); }
-.sty-wx-ski { color: var(--ink); opacity: .7; }
-.sty-wx-snow { font-weight: 700; }
-.sty-wx-note { opacity: .85; }
-.sty-wx-where { margin-top: 4px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .6; }
-.sty-wx-day.is-gfs { background: transparent; border-style: dashed; }
-.sty-wx-src { margin-top: auto; padding-top: 4px; font-size: 11px; font-weight: 700; letter-spacing: .05em; opacity: .55; }

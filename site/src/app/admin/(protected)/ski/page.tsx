@@ -6,7 +6,7 @@ import {
   type Booking, type Offer, type SkiState,
 } from '@/lib/skistay/store';
 import {
-  adjust, booked, cancelled, decline, endNow, issued, mode, move, newOffer, pause, publish, withdraw,
+  adjust, booked, cancelled, decline, display, endNow, issued, mode, move, newOffer, pause, publish, withdraw,
 } from '../../ski-actions';
 
 export const dynamic = 'force-dynamic';
@@ -144,6 +144,28 @@ function NewOfferForm({ state, today }: { state: SkiState; today: string }) {
 
 const RUN: Record<string, string> = { suggest: 'Suggested', publish: 'Published', hold: 'Held', skipped: 'Skipped', error: 'Error' };
 
+/** Where the public deal shows besides /stay/packages. Both only while a deal is live. */
+function DisplayCard({ state }: { state: SkiState }) {
+  const d = { banner: 'off', home: false, ...((state.settings as { display?: { banner?: string; home?: boolean } }).display ?? {}) };
+  return (
+    <form action={display} className="adm-card">
+      <h2>On the website</h2>
+      <p className="help">The full widget is always on Packages while a deal is live. These add a banner and a home-page card; both disappear by themselves when no deal is live.</p>
+      <div className="adm-grid" style={{ alignItems: 'end' }}>
+        <label>Deal banner
+          <select name="banner" defaultValue={d.banner}>
+            <option value="off">Off</option>
+            <option value="top">Top of every page</option>
+            <option value="bottom">Bottom of every page</option>
+          </select>
+        </label>
+        <label className="row-actions"><input type="checkbox" name="home" defaultChecked={d.home} /> Card on the home page</label>
+        <button type="submit" className="btn btn--sm btn--navy">Save</button>
+      </div>
+    </form>
+  );
+}
+
 export default async function SkiAdmin({ searchParams }: { searchParams: { ok?: string; err?: string } }) {
   let state: SkiState;
   try {
@@ -179,6 +201,8 @@ export default async function SkiAdmin({ searchParams }: { searchParams: { ok?: 
       </div>
       {searchParams.ok && <p className="ok" role="status">{searchParams.ok}</p>}
       {searchParams.err && <p className="err" role="alert">{searchParams.err}</p>}
+
+      <DisplayCard state={state} />
 
       <div className="adm-card tbl">
         <h2>Lift tickets ({total.free} free of {total.budget})</h2>

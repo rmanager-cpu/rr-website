@@ -452,6 +452,14 @@ export async function setPaused(paused: boolean, by = 'management'): Promise<voi
   await db().query('update site_ski_settings set paused = $1, updated_at = now(), updated_by = $2 where id = 1', [paused, by]);
 }
 
+/** Where the public deal banner and home card show (settings.display); merged into the settings JSON. */
+export async function setDisplay(display: { banner: 'top' | 'bottom' | 'off'; home: boolean }, by = 'management'): Promise<void> {
+  await db().query(
+    `update site_ski_settings set settings = jsonb_set(settings, '{display}', $1::jsonb, true), updated_at = now(), updated_by = $2 where id = 1`,
+    [JSON.stringify(display), by],
+  );
+}
+
 export async function setMode(mode: 'suggest' | 'auto', by = 'management'): Promise<void> {
   await db().query('update site_ski_settings set mode = $1, updated_at = now(), updated_by = $2 where id = 1', [mode, by]);
 }
@@ -472,4 +480,19 @@ export async function recentDecisions(limit = 10): Promise<DecisionRow[]> {
     model: r.model,
     note: r.error ?? r.output?.reason ?? r.output?.why ?? r.input?.why ?? '',
   }));
+}
+
+// ---- Set up yet? ------------------------------------------------------------------------------
+
+let tablesSeen = false;
+/** True once supabase/site_skistay.sql has been run. Until then every Ski & Stay feature stays quietly off. */
+export async function skiTablesReady(): Promise<boolean> {
+  if (tablesSeen) return true;
+  try {
+    const { rows } = await db().query<{ t: string | null }>(`select to_regclass('public.site_ski_settings')::text as t`);
+    tablesSeen = Boolean(rows[0]?.t);
+  } catch {
+    return false;
+  }
+  return tablesSeen;
 }

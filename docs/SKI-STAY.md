@@ -30,9 +30,10 @@ Wednesday out skis Tuesday. Two overnight guests per package room at most.
 | Database: settings, offers, bookings, ticket journal, snapshots, decisions | `site/supabase/site_skistay.sql` (paste file, run once) |
 | Ledger, offers and bookings (every ticket move in one locked transaction) | `site/src/lib/skistay/store.ts` |
 | Staff page | `/admin/ski` (`site/src/app/admin/(protected)/ski/page.tsx`, actions in `site/src/app/admin/ski-actions.ts`) |
-| Guest card | `site/src/components/SkiStayOffers.tsx`, on /stay/packages above Ski & Stay |
+| Guest widget (weather + deal with all-in price) | `site/src/components/SkiWidget.tsx` fed by `site/src/lib/skistay/live.ts`, on /stay/packages via `SkiStayOffers.tsx` |
+| Deal banner and home-page card (switched on /admin/ski) | `SkiBanner.tsx` (site layout), `SkiHomeCard.tsx` (home page), both reading `/api/ski/live` |
 | Weak nights and allowed packages (pure, tested) | `site/src/lib/skistay/windows.ts`, tests in `site/tests/skistay-windows.test.mjs` |
-| Ski-day weather from NWS grid data (pure, tested) | `site/src/lib/skistay/weather.ts`, tests in `site/tests/skistay-weather.test.mjs`; fetching in `forecast.ts`; strip in `site/src/components/SkiForecastStrip.tsx` |
+| Ski-day weather from NWS grid data (pure, tested) | `site/src/lib/skistay/weather.ts`, tests in `site/tests/skistay-weather.test.mjs`; fetching in `forecast.ts`; per-point view in `widget.ts` (tests in `skistay-widget.test.mjs`); snow on the ground in `snotel.ts` |
 | Evaluator (BookingCenter read, Claude pick, suggestion, email) | `site/src/lib/skistay/evaluate.ts`, run by `/api/cron/ski-evaluate` (`site/vercel.json`) |
 
 The ticket journal is append-only: every hold, booking, hand-over, cancellation and adjustment is a row, so
@@ -109,23 +110,43 @@ rooms booked at most). Dec 11-15 came back with no rooms open and no minimum-sta
 
 ## Weather
 
-The National Weather Service grid forecast at two points (management's pick, Dec 4): River Ranch itself (Reno
-office grid REV 29,93, about 6,480 ft) and Ward Peak at the top of Alpine's Summit chair (Sacramento office grid
-STO 89,85, about 8,235 ft; the peak is 8,637 ft, a grid cell averages about 2.5 km of terrain). The strip shows
-both for each day, each with its own elevation. The NWS grid reaches about seven days. Days 8-15 come from NOAA's GFS model
-(`site/src/lib/skistay/gfs.ts`, read by `grib.ts`): one grid point at 39.25 N, 120.25 W over Alpine Meadows,
-from NOAA's NOMADS server (free, no key). It gives one line per day, "Snow likely", "Rain or mix" or "Dry", plus
-the sky; no inches, no bluebird, no upper/lodge split. Each day on the strip is labeled "NWS" or "NOAA GFS".
-A day neither covers says "No forecast yet".
+Free public sources only, each labeled where it shows:
 
+- **NWS** (days 1-7): the National Weather Service grid forecast at two points (management's pick, Dec 4): Ward
+  Peak at the top of Alpine's Summit chair ("Upper mountain", Sacramento grid STO 89,85, about 8,235 ft; a grid
+  cell averages about 2.5 km of terrain) and River Ranch itself ("Lodge", Reno grid REV 29,93, about 6,480 ft).
+- **NOAA GFS est.** (days 8-15, after the NWS grid ends): NOAA's GFS model at one point, 39.25 N 120.25 W over
+  Alpine Meadows, from NOAA's NOMADS server (`gfs.ts`, read by `grib.ts`). One area-wide number a day, the same
+  on both tabs. Inches are our estimate: the model's precipitation x the share falling as snow, at 10 inches of
+  snow per inch of water (the standard ratio). Shown dashed with a "~" and explained under the chart.
+- **Snow on the ground**: measured hourly at the USDA NRCS SNOTEL station Squaw Valley G.C. (784:CA:SNTL,
+  8,010 ft), `snotel.ts`.
+
+Honest but snowy (management, Dec 4: "give the snowiest possible outlook you can in good conscience"):
+
+- Upper mountain is the default view.
+- NWS snow comes in 6-hour bins that straddle 6 PM and 6 AM, so night snow has a floor (bins wholly inside the
+  night), a best estimate (split by time) and a high end. The site shows the best estimate; the 15-day total adds
+  "Up to" the high end when they differ.
+- Clear, dry days say "Sunny".
+- Never: a snow ratio above 10:1, picking whichever model is snowiest, or promising weather. The footer says
+  "We aren't God and can't promise weather. The further out you look, the more it can change."
 - "The night before" is 6 PM to 6 AM Pacific before a ski day; "the ski day" is 6 AM to 6 PM.
-- NWS snow comes in 6-hour bins that straddle those times, so night snow has a floor (bins wholly inside the
-  night), an estimate (split by time) and a ceiling. Public "new snow" and the bluebird badge use the floor.
-- Bluebird: at least 4" new overnight at Ward Peak, and during ski hours precipitation chance 20% or less, sky
-  30% or less and gusts under 30 mph, at both points. Missing data never passes.
-- The 15-day strip sits under the live offer on /stay/packages (shown only while an offer is live), marks the
-  offer's ski days, and credits the NWS with the issue time. Guest copy never promises weather.
+- Bluebird: at least 4" new overnight at Ward Peak (best estimate), and during ski hours precipitation chance 20%
+  or less, sky 30% or less and gusts under 30 mph, at both points. Missing data never passes.
 - The evaluator gives the model the ski day's forecast as evidence and puts it in the email.
+
+## The guest widget, banner and home card
+
+- /stay/packages, while an offer is live: navy forecast panel (Upper mountain / Lodge toggle, stats, 15-day chart
+  with a source on every day, the offer's ski days outlined), then the deal card with a date chip per arrival.
+- **All in** = BookingCenter's live room total with tax for the cheapest open room type on the offer, plus the
+  lift tickets. It also shows the parts and BookingCenter's deposit. If BookingCenter doesn't answer, the card
+  shows the parts and no total. Check it against a real checkout once the MyPMS package exists (ticket tax or
+  fees there would change it).
+- Banner (top or bottom of every public page, or off) and the home-page card are set under "On the website" on
+  /admin/ski. Both show only while a deal is live; the banner hides on /stay/packages and moves to the top
+  when the prime rib bar has the bottom.
 
 ## Still to build
 

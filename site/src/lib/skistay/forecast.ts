@@ -7,7 +7,7 @@ import { BLUEBIRD, dayWeather, elevationFt, isBluebird, outlookDay, type DayWeat
 // the Truckee at Alpine Meadows Road, and Ward Peak at the top of Alpine's Summit chair (8,637 ft). They fall on
 // two NWS grids (Reno and Sacramento offices). A grid cell averages about 2.5 km of terrain, so the lodge cell
 // sits near 6,480 ft and the Ward Peak cell near 8,235 ft; each is shown with its own elevation, never blended.
-// The grid reaches about seven days; later days are "Beyond forecast". Fetched server-side with an identifying User-Agent and cached for 30 minutes.
+// The grid reaches about seven days; later days come from NOAA's GFS (gfs.ts). Fetched server-side with an identifying User-Agent and cached for 30 minutes.
 
 const POINTS = {
   lodge: { label: 'Lodge forecast', grid: 'REV/29,93' }, // River Ranch, 39.1823,-120.2011
@@ -88,11 +88,14 @@ export async function skiForecast(from: string, days = 15): Promise<Forecast | n
 /** One short line a manager (or the model) can weigh: "Tue: 0-0.4\" overnight, sky 25%, gusts 41 mph up top". */
 export function weatherNote(d: ForecastDay | undefined): string | null {
   if (!d || d.beyond) return null;
-  if (d.source === 'gfs' && d.outlook) return `NOAA GFS long-range outlook: ${d.outlook.kind === 'snow' ? 'snow likely' : d.outlook.kind === 'mix' ? 'rain or mix' : 'dry'}`;
+  if (d.source === 'gfs' && d.outlook) {
+    const o = d.outlook;
+    return `NOAA GFS long-range outlook (estimate): ${o.kind === 'snow' ? 'snow likely' : o.kind === 'mix' ? 'rain or mix' : 'dry'}, about ${o.nightIn}" overnight and ${o.dayIn}" during the day at 10:1`;
+  }
   const w = d.ward ?? d.lodge;
   if (!w) return null;
   const parts: string[] = [];
-  if (w.night) parts.push(w.night.low === w.night.high ? `${w.night.low}" new overnight` : `${w.night.low}-${w.night.high}" new overnight`);
+  if (w.night) parts.push(w.night.est >= w.night.high ? `${w.night.est}" new overnight` : `about ${w.night.est}" new overnight (up to ${w.night.high}")`);
   if (w.skyMax !== null) parts.push(`sky up to ${w.skyMax}% cloud`);
   if (w.popMax !== null) parts.push(`${w.popMax}% chance of precipitation`);
   if (w.gustMax !== null) parts.push(`gusts to ${w.gustMax} mph up top`);

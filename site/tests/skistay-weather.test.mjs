@@ -44,9 +44,10 @@ test('night snow three ways; the day in mph', () => {
 test('bluebird needs every number and every test', () => {
   assert.equal(isBluebird(dayWeather(clear({ windGust: s('wmoUnit:km_h-1', [['2026-12-08T12:00:00+00:00/PT14H', 50]]) }), '2026-12-08')), false); // 31 mph
   assert.equal(isBluebird(dayWeather(clear({ skyCover: s('wmoUnit:percent', [['2026-12-08T12:00:00+00:00/PT6H', 10]]) }), '2026-12-08')), false); // sky ends at noon: unknown
-  const thin = clear({ snowfallAmount: s('wmoUnit:mm', [['2026-12-08T00:00:00+00:00/PT6H', mm(6)], ['2026-12-08T06:00:00+00:00/PT6H', mm(3)], ['2026-12-08T12:00:00+00:00/PT12H', 0]]) });
+  const thin = clear({ snowfallAmount: s('wmoUnit:mm', [['2026-12-08T00:00:00+00:00/PT6H', mm(1.5)], ['2026-12-08T06:00:00+00:00/PT6H', mm(1)], ['2026-12-08T12:00:00+00:00/PT12H', 0]]) });
   const w = dayWeather(thin, '2026-12-08');
-  assert.equal(w.night.low, 3); // the 6" straddling bin may have fallen before 6 PM: no claim on it
+  assert.equal(w.night.low, 1);
+  assert.equal(w.night.est, 2); // best estimate: two-thirds of the straddling bin, under the 4" bar
   assert.equal(isBluebird(w), false);
 });
 
@@ -70,10 +71,12 @@ test('GFS outlook: one line a day, snow/mix/dry from four bins, nothing when a b
   const { outlookDay } = await import('../src/lib/skistay/weather.ts');
   const H = 3_600_000, d = Date.parse('2026-12-14T00:00:00Z');
   const bin = (h, precipMm, snowFrac, cloudPct) => ({ endMs: d + h * H, precipMm, snowFrac, cloudPct });
-  assert.deepEqual(outlookDay([bin(6, 6, 1, 90), bin(12, 4, 1, 90), bin(18, 0, 0, 90), bin(24, 0, 0, 80)], '2026-12-14'), { kind: 'snow', sky: 'cloudy' });
-  assert.deepEqual(outlookDay([bin(6, 3, 0, 50), bin(12, 0, 0, 40), bin(18, 0, 0, 20), bin(24, 0, 0, 10)], '2026-12-14'), { kind: 'mix', sky: 'clear' });
-  assert.deepEqual(outlookDay([bin(6, 0.2, 0, 50), bin(12, 0, 0, 40), bin(18, 0, 0, 50), bin(24, 0, 0, 60)], '2026-12-14'), { kind: 'dry', sky: 'some' });
+  assert.deepEqual(outlookDay([bin(6, 6, 1, 90), bin(12, 4, 1, 90), bin(18, 0, 0, 90), bin(24, 0, 0, 80)], '2026-12-14'), { kind: 'snow', sky: 'cloudy', nightIn: 3.9, dayIn: 0 });
+  assert.deepEqual(outlookDay([bin(6, 3, 0, 50), bin(12, 0, 0, 40), bin(18, 0, 0, 20), bin(24, 0, 0, 10)], '2026-12-14'), { kind: 'mix', sky: 'clear', nightIn: 0, dayIn: 0 });
+  assert.deepEqual(outlookDay([bin(6, 0.2, 0, 50), bin(12, 0, 0, 40), bin(18, 0, 0, 50), bin(24, 0, 0, 60)], '2026-12-14'), { kind: 'dry', sky: 'some', nightIn: 0, dayIn: 0 });
   assert.equal(outlookDay([bin(6, 0, 0, 0), bin(12, 0, 0, 0), bin(18, 0, 0, 0)], '2026-12-14'), null);
+  // 10:1, never more: 12.7 mm of water, half of it snow, in the day bins is 2.5"
+  assert.equal(outlookDay([bin(6, 0, 0, 0), bin(12, 0, 0, 0), bin(18, 12.7, 0.5, 90), bin(24, 0, 0, 90)], '2026-12-14').dayIn, 2.5);
 });
 
 test('GRIB2 reader: simple packing, periods, and skips what it cannot read', async () => {
@@ -85,4 +88,12 @@ test('GRIB2 reader: simple packing, periods, and skips what it cannot read', asy
   const apcp = fields.find((x) => x.category === 1 && x.parameter === 8 && x.periodHours === 6);
   assert.ok(apcp && apcp.value !== null && apcp.value >= 0);
   assert.equal(readGrib(new Uint8Array([1, 2, 3])).length, 0);
+});
+
+test('SNOTEL: newest real depth reading, nothing invented', async () => {
+  const { latestDepth } = await import('../src/lib/skistay/weather.ts');
+  const ans = (values) => [{ stationTriplet: '784:CA:SNTL', data: [{ stationElement: { elementCode: 'SNWD' }, values }] }];
+  assert.deepEqual(latestDepth(ans([{ date: '2026-12-04 01:00', value: 34 }, { date: '2026-12-04 02:00', value: 35 }, { date: '2026-12-04 03:00', value: null }])), { inches: 35, at: '2026-12-04 02:00' });
+  assert.equal(latestDepth(ans([])), null);
+  assert.equal(latestDepth(null), null);
 });

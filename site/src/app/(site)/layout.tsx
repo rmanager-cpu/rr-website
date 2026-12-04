@@ -3,13 +3,15 @@ import { Motion } from '@/components/fl/Motion';
 import { SeasonWash } from '@/components/SeasonWash';
 import { SiteFooter } from '@/components/SiteFooter';
 import { PrimeRibBar } from '@/components/PrimeRibBar';
+import { SkiBanner } from '@/components/SkiBanner';
 import { TurkeyBar } from '@/components/TurkeyBar';
 
 /** Public pages: main content, the Fireside footer and the scroll motion. SeasonWash renders only on
  *  the home page (the faded Palisades photo the hero's morning fades into). Staff pages under /admin
  *  have their own layout. Vercel Web Analytics counts visits to these pages only (no cookies; staff pages
  *  aren't counted); its numbers are on the river-ranch-site project's Analytics tab in Vercel.
- *  TurkeyBar is the leftover-Thanksgiving strip (content/turkey.ts); it shows only around the sale day. */
+ *  TurkeyBar is the leftover-Thanksgiving strip (content/turkey.ts); it shows only around the sale day.
+ *  SkiBanner is the Ski & Stay deal strip: only while a deal is live and management has it on (/admin/ski). */
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
@@ -18,6 +20,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <SiteFooter />
       <TurkeyBar />
       <PrimeRibBar />
+      <SkiBanner />
       <Motion />
       <Analytics />
     </>
