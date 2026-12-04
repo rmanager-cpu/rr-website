@@ -58,7 +58,8 @@ export function SkiForecastStrip({ forecast, skiDays }: { forecast: Forecast; sk
       </ol>
       <p className="sty-ski-fine">
         {hasNws && <>NWS: National Weather Service forecast for Ward Peak{ward ? ` (${ward.toLocaleString()} ft)` : ''} and the lodge{lodge ? ` (${lodge.toLocaleString()} ft)` : ''}. </>}
-        {hasGfs && <>NOAA GFS: long-range model for the area, less certain. </>}
+        {hasGfs && <>NOAA GFS: long-range model for the area. </>}
+        We aren&apos;t God and can&apos;t promise weather. The further out you look, the more it can change.
       </p>
     </div>
   );

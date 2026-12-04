@@ -88,7 +88,7 @@ export async function skiForecast(from: string, days = 15): Promise<Forecast | n
 /** One short line a manager (or the model) can weigh: "Tue: 0-0.4\" overnight, sky 25%, gusts 41 mph up top". */
 export function weatherNote(d: ForecastDay | undefined): string | null {
   if (!d || d.beyond) return null;
-  if (d.source === 'gfs' && d.outlook) return `NOAA GFS outlook (low confidence): ${d.outlook.kind === 'snow' ? 'snow likely' : d.outlook.kind === 'mix' ? 'rain or mix' : 'dry'}`;
+  if (d.source === 'gfs' && d.outlook) return `NOAA GFS long-range outlook: ${d.outlook.kind === 'snow' ? 'snow likely' : d.outlook.kind === 'mix' ? 'rain or mix' : 'dry'}`;
   const w = d.ward ?? d.lodge;
   if (!w) return null;
   const parts: string[] = [];
