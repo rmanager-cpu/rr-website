@@ -60,3 +60,34 @@ Three settings in Vercel, Production only:
 3. **Very large groups** (whole lodge, wedding blocks): the page says to call the front desk. Keep that, or set a room count where groups go to staff instead of BookingCenter?
 4. **Payments on our site** (one checkout, cart pre-filled): waits on Jeff's answer about card tokens and your call on payments.
 5. **Copy:** the Groups page words are a draft. "Queen bed, over kitchen w/ river view" still has no photo.
+
+## Seeing BookingCenter as little as possible (audit, Dec 4, 2026)
+
+Management's ask: use the API to clean up booking, show availability and prices on our site, and keep the
+guest on BookingCenter as little as possible.
+
+**Today on the live site:** our date picker, then BookingCenter's own search results (every room), then their
+room pick, payment and confirmation. Our site shows no prices. Production has no BookingCenter settings, so
+the live-price pages below are built but switched off.
+
+**With this branch and the three Vercel settings above:** dates, live rooms, prices with tax, rooms left,
+deposit, minimum stays and groups are all on our site. "Book this room" opens BookingCenter with that room on
+top; the guest presses Select, then pays. Their pages already carry our name, banner and phone number.
+
+What would cut BookingCenter further, best value first:
+
+| Option | Guest sees BookingCenter for | Needs | Cost |
+| --- | --- | --- | --- |
+| A. Restyle their booking pages (colors, banner, buttons) in MyPMS | Same screens, in our look | Checking what MyPMS lets us set (read in MyPMS) | Free |
+| B. A link straight to their payment step, room and guests chosen | Payment and confirmation only | BookingCenter to accept the cart without its own search first (ask Jeff) | Free if they say yes |
+| C. Book on our site through the API (`OTA_HotelRes`) | Nothing | Card handling: a tokenized card through BookingCenter (asked Jeff Nov 17, no answer) or our own processor; management's call on payments | Build time, card fees, PCI scope |
+| D. Their booking page on our own address (book.riverranchlodge.com) | Same screens, our address | BookingCenter support for custom domains (ask Jeff); a DNS record (management) | Unknown |
+
+What we found for B: their cart is a plain form (`rooms_<TYPE>-<PLAN>`, `adult_<TYPE>-<PLAN>`) posted to
+`items.php`, which sends the guest to `payment.php`. It only works inside a session their search page starts
+(cookie `xmlBE`); without one it returns an error. Browsers won't reliably carry that cookie on a form posted
+from our site, so we don't fake it: opening their search page behind the scenes and auto-posting would work in
+some browsers and fail silently in others. B needs BookingCenter to support it.
+
+Not worth it: framing their page inside ours (still their screens, and payment pages in frames upset browsers
+and guests).
