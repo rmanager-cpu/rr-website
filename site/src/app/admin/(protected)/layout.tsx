@@ -12,6 +12,7 @@ export default function Protected({ children }: { children: React.ReactNode }) {
           <Link href="/admin">Calendar</Link>
           <Link href="/admin/events/new">Add to Calendar</Link>
           <Link href="/admin/menus">Menus</Link>
+          <Link href="/admin/ski">Ski &amp; Stay</Link>
           <Link href="/admin/applications">Applications</Link>
           <Link href="/admin/bookings">Band requests</Link>
           <Link href="/admin/submissions">Every submission</Link>

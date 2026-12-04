@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { ApresSection } from '@/components/ApresSection';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SkiStayOffers } from '@/components/SkiStayOffers';
 import { Lines } from '@/components/fl/Lines';
 import { homePhotos, photos } from '@/content/photos';
 import { business, hours } from '@/content/site';
@@ -15,6 +16,10 @@ export const metadata: Metadata = {
     'Ski & stay at the closest lodging to Palisades Tahoe’s Alpine Meadows base: rooms on the Truckee River, ski lockers, and happy hour at the round bar after the lifts close.',
   alternates: { canonical: '/stay/packages' },
 };
+
+// Live Ski & Stay offers come from the database: rebuilt at most every five minutes, and right away
+// when staff publish or end one (the admin actions revalidate this page).
+export const revalidate = 300;
 
 export default function PackagesPage() {
   return (
@@ -36,6 +41,8 @@ export default function PackagesPage() {
           </div>
         </div>
       </section>
+
+      <SkiStayOffers />
 
       <section className="section section--snow" id="ski-and-stay" aria-labelledby="ski-h">
         <div className="container split">

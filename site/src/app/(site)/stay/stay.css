@@ -118,6 +118,8 @@ html.fl-motion .sty-curtain .sty-curtain__morning { opacity: 0; }
 .sty-package { max-width: 760px; }
 .sty-package .card__body { gap: 18px; padding: clamp(28px, 4vw, 56px); }
 .sty-package .display-m { margin: 0; }
+.sty-ski-facts { display: grid; gap: 8px; margin: 0; padding-left: 1.1em; }
+.sty-ski-fine { margin: 0; font-size: 14px; opacity: .8; }
 
 /* ---------- /stay/guest-info ---------- */
 .sty-nearby { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 3.4vw, 56px); margin: 0; padding: 0; list-style: none; }
