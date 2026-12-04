@@ -455,3 +455,21 @@ export async function setPaused(paused: boolean, by = 'management'): Promise<voi
 export async function setMode(mode: 'suggest' | 'auto', by = 'management'): Promise<void> {
   await db().query('update site_ski_settings set mode = $1, updated_at = now(), updated_by = $2 where id = 1', [mode, by]);
 }
+
+// ---- Evaluator runs ---------------------------------------------------------------------------
+
+export type DecisionRow = { id: string; createdAt: Date; action: string; model: string | null; note: string };
+
+/** The evaluator's last runs, newest first, with the one line that explains each. */
+export async function recentDecisions(limit = 10): Promise<DecisionRow[]> {
+  const { rows } = await db().query<{ id: string; created_at: Date; action: string; model: string | null; input: { why?: string } | null; output: { reason?: string; why?: string } | null; error: string | null }>(
+    `select id, created_at, action, model, input, output, error from site_ski_decisions order by created_at desc limit $1`, [limit],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    createdAt: r.created_at,
+    action: r.action,
+    model: r.model,
+    note: r.error ?? r.output?.reason ?? r.output?.why ?? r.input?.why ?? '',
+  }));
+}

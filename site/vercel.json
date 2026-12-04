@@ -1,3 +1,6 @@
 {
-  "crons": [{ "path": "/api/cron/wall-notify", "schedule": "*/10 * * * *" }]
+  "crons": [
+    { "path": "/api/cron/wall-notify", "schedule": "*/10 * * * *" },
+    { "path": "/api/cron/ski-evaluate", "schedule": "20 0,14 * * *" }
+  ]
 }

@@ -31,6 +31,8 @@ Wednesday out skis Tuesday. Two overnight guests per package room at most.
 | Ledger, offers and bookings (every ticket move in one locked transaction) | `site/src/lib/skistay/store.ts` |
 | Staff page | `/admin/ski` (`site/src/app/admin/(protected)/ski/page.tsx`, actions in `site/src/app/admin/ski-actions.ts`) |
 | Guest card | `site/src/components/SkiStayOffers.tsx`, on /stay/packages above Ski & Stay |
+| Weak nights and allowed packages (pure, tested) | `site/src/lib/skistay/windows.ts`, tests in `site/tests/skistay-windows.test.mjs` |
+| Evaluator (BookingCenter read, Claude pick, suggestion, email) | `site/src/lib/skistay/evaluate.ts`, run by `/api/cron/ski-evaluate` (`site/vercel.json`) |
 
 The ticket journal is append-only: every hold, booking, hand-over, cancellation and adjustment is a row, so
 the balance is always the sum and nothing is overwritten. Each period (through February, March, April) covers
@@ -69,11 +71,43 @@ Proposed: two nights for two in a king, 2 lift tickets at $79, arrivals Sun Dec 
 3. Merge and deploy this branch.
 4. Publish the intro offer in /admin/ski; open the guest link it shows and confirm the package and price.
 
+## The evaluator
+
+Twice a day (6:20 AM and 4:20 PM Tahoe time) `/api/cron/ski-evaluate`:
+
+1. Skips if Ski & Stay is paused, a suggestion is already waiting, or this week's cap of new tickets
+   (`maxNewTicketsPer7Days`) is reached.
+2. Asks BookingCenter about every two-night window from tomorrow to two weeks out. A night is "weak" when
+   even the most it could be booked is under the target (60% of 19 rooms = 12).
+3. Code builds every package the rules allow: two weak nights, a Sunday-Wednesday arrival, no holiday
+   dates, tickets free in that period, one per room group and ticket tier ($59, $79, $99; never under $49).
+4. Claude (`SKISTAY_MODEL`, default `claude-opus-5-5`, needs `ANTHROPIC_API_KEY`) picks one or holds,
+   with one line on why and the guest-facing title and blurb. It never sets a price code didn't allow.
+   Without a key, or if the model declines, code picks the emptiest nights at the middle price and says so.
+5. Files it here as "Waiting for a yes" and emails rmanager@. In auto mode it publishes only when
+   settings name the MyPMS package for that room group (`packageIds`), so the button always books it.
+
+Every run is recorded (Evaluator runs on /admin/ski), with what BookingCenter said in `site_ski_snapshots`.
+The same picture within a day isn't asked about twice.
+
+Settings (in `site_ski_settings.settings`, all optional beyond the seeded ones): `roomGroups`
+(default: kings K, KVIEW, KDVIEW, GFK), `arrivalWeekdays` (default Sun-Wed, 0 = Sunday), `blockedDates`,
+`packageIds` (e.g. `{"king": "SKIK2"}`). Holidays (Dec 19-Jan 3, MLK, Presidents' week, spring break peak)
+are blocked in code.
+
+Dry run on Dec 4 (live BookingCenter, nothing saved): weak nights Dec 5-10 and Dec 16-17; 15 packages allowed
+across arrivals Dec 6, 7, 8, 9 and 16; the code pick was Wed Dec 16 in, ski Thu Dec 17, $79 tickets (3 of 19
+rooms booked at most). Dec 11-15 came back with no rooms open and no minimum-stay reason.
+
+### To switch it on
+
+- Vercel env: `ANTHROPIC_API_KEY` (optionally `SKISTAY_MODEL`), and `BOOKINGCENTER_API_URL`, `_API_KEY`,
+  `_SITE_ID` if not there yet. `CRON_SECRET` and SMTP
+  are already set (The Wall uses them). Set values from bash, not PowerShell (hidden BOM).
+- A MyPMS package behind promo code `SKISTAY` whose dates cover what it suggests (or one per suggestion).
+
 ## Still to build
 
-- The evaluator: a scheduled job that reads rolling 2-night windows from BookingCenter, builds the eligible
-  packages within the ticket budgets, asks Claude to pick one or hold (with a one-line reason), and files a
-  suggestion here plus an email to rmanager@. Suggest mode first; auto only when management switches it on.
 - The 15-day forecast strip from the National Weather Service.
 - Reading BookingCenter's booking emails from frontdesk@ to mark package bookings automatically.
 - The Palisades partner code as the fallback when the lodge's tickets run out. The code is private: it lives

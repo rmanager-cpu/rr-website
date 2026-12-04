@@ -58,3 +58,21 @@ test('a busy week gives nothing', () => {
   const busy = [w('2026-12-07', '2026-12-09', [K(2), Q(3)]), w('2026-12-08', '2026-12-10', [K(1), Q(2)])];
   assert.equal(candidates(busy, GROUPS, rules()).length, 0);
 });
+
+test('toWindow keeps one row per room type: most open, cheapest total', async () => {
+  const { toWindow } = await import('../src/lib/skistay/windows.ts');
+  const w = toWindow('2026-12-07', '2026-12-09', { minNights: null, rooms: [
+    { code: 'K', unitsLeft: 3, beforeTax: 360 }, { code: 'K', unitsLeft: 3, beforeTax: 400 }, { code: 'BQ', unitsLeft: 2, beforeTax: 0 },
+  ] });
+  assert.equal(openIn(w), 5);
+  assert.deepEqual(w.rooms, [{ code: 'BQ', open: 2, total: null }, { code: 'K', open: 3, total: 360 }]);
+});
+
+test('codePick: emptiest nights at the middle tier, soonest on a tie', async () => {
+  const { codePick } = await import('../src/lib/skistay/windows.ts');
+  const c = candidates(WEEK, GROUPS, rules({ ticketTiersCents: [5900, 7900, 9900] }));
+  const p = codePick(c);
+  assert.equal(p.ticketPriceCents, 7900);
+  assert.equal(p.checkIn, '2026-12-07'); // Mon-Wed: ceilings 4 and 4, same as Tue-Thu; Monday comes first
+  assert.equal(codePick([]), null);
+});

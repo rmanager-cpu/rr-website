@@ -2,7 +2,7 @@ import { bookingCenterUrl } from '@/lib/bookingcenter';
 import { todayInTahoe } from '@/lib/events/recurrence';
 import { dollars } from '@/lib/skistay/policy';
 import {
-  bookableNow, bookingsFor, getState, ledgerBalances, listOffers, recentLedger,
+  bookableNow, bookingsFor, getState, ledgerBalances, listOffers, recentDecisions, recentLedger,
   type Booking, type Offer, type SkiState,
 } from '@/lib/skistay/store';
 import {
@@ -142,6 +142,8 @@ function NewOfferForm({ state, today }: { state: SkiState; today: string }) {
   );
 }
 
+const RUN: Record<string, string> = { suggest: 'Suggested', publish: 'Published', hold: 'Held', skipped: 'Skipped', error: 'Error' };
+
 export default async function SkiAdmin({ searchParams }: { searchParams: { ok?: string; err?: string } }) {
   let state: SkiState;
   try {
@@ -155,8 +157,9 @@ export default async function SkiAdmin({ searchParams }: { searchParams: { ok?: 
     );
   }
   const today = todayInTahoe();
-  const [{ periods, balances }, suggested, live, past, ledger] = await Promise.all([
+  const [{ periods, balances }, suggested, live, past, ledger, runs] = await Promise.all([
     ledgerBalances(), listOffers(['suggested']), listOffers(['live']), listOffers(['ended', 'withdrawn', 'declined'], 15), recentLedger(30),
+    recentDecisions(8).catch(() => []),
   ]);
   const total = Object.values(balances).reduce(
     (a, b) => ({ budget: a.budget + b.budget, pledged: a.pledged + b.pledged, booked: a.booked + b.booked, issued: a.issued + b.issued, free: a.free + b.free }),
@@ -240,6 +243,22 @@ export default async function SkiAdmin({ searchParams }: { searchParams: { ok?: 
             ))}
           </tbody>
         </table>
+      </div>
+
+      <div className="adm-card tbl">
+        <h2>Evaluator runs</h2>
+        {runs.length === 0 ? (
+          <p className="help">It runs at 6:20 AM and 4:20 PM, checks the next two weeks in BookingCenter, and suggests one package when midweek nights are quiet and tickets are free. Nothing has run yet.</p>
+        ) : (
+          <table>
+            <thead><tr><th>When</th><th>Result</th><th>Why</th></tr></thead>
+            <tbody>
+              {runs.map((r) => (
+                <tr key={r.id}><td>{when(r.createdAt)}</td><td>{RUN[r.action] ?? r.action}{r.model === 'code' ? ' (code pick)' : ''}</td><td>{r.note}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       {past.length > 0 && (

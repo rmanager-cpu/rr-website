@@ -127,3 +127,35 @@ export function candidates(windows: StayWindow[], groups: RoomGroup[], r: Candid
   }
   return out;
 }
+
+/**
+ * One BookingCenter answer as a window. A room type can come back once per rate plan: its open count is the
+ * same rooms each time, so take the largest, and the cheapest whole-stay total.
+ */
+export function toWindow(
+  checkIn: string,
+  checkOut: string,
+  a: { rooms: { code: string; unitsLeft: number; beforeTax: number }[]; minNights: number | null },
+): StayWindow {
+  const by = new Map<string, WindowRoom>();
+  for (const r of a.rooms) {
+    const was = by.get(r.code);
+    const total = r.beforeTax > 0 ? r.beforeTax : null;
+    if (!was) by.set(r.code, { code: r.code, open: r.unitsLeft, total });
+    else by.set(r.code, { code: r.code, open: Math.max(was.open, r.unitsLeft), total: was.total === null ? total : total === null ? was.total : Math.min(was.total, total) });
+  }
+  return { checkIn, checkOut, rooms: [...by.values()].sort((x, y) => x.code.localeCompare(y.code)), minNights: a.minNights };
+}
+
+/**
+ * The pick when no model is set up (or it declines): the emptiest pair of nights, soonest first, at the
+ * middle ticket tier. Null when there's nothing to pick.
+ */
+export function codePick(c: Candidate[]): Candidate | null {
+  if (!c.length) return null;
+  const tiers = [...new Set(c.map((x) => x.ticketPriceCents))].sort((a, b) => a - b);
+  const mid = tiers[Math.floor((tiers.length - 1) / 2)];
+  const worst = (x: Candidate) => Math.max(...x.occupiedAtMost);
+  const pool = c.filter((x) => x.ticketPriceCents === mid);
+  return [...pool].sort((a, b) => worst(a) - worst(b) || a.checkIn.localeCompare(b.checkIn) || a.roomTotalCents - b.roomTotalCents)[0] ?? null;
+}
