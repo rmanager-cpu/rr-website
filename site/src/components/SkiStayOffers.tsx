@@ -1,8 +1,10 @@
 import { bookingCenterUrl } from '@/lib/bookingcenter';
 import { dbReady } from '@/lib/db/pool';
 import { todayInTahoe } from '@/lib/events/recurrence';
+import { skiForecast } from '@/lib/skistay/forecast';
 import { addDays, dollars, GUEST_CAP_NOTE } from '@/lib/skistay/policy';
 import { bookableNow, listOffers, type Offer } from '@/lib/skistay/store';
+import { SkiForecastStrip } from './SkiForecastStrip';
 
 // Live Ski & Stay offers on /stay/packages. Shows nothing when there's no live offer, the database isn't
 // set up, or anything goes wrong: the rest of the page never depends on it. Booking happens on
@@ -66,6 +68,8 @@ export async function SkiStayOffers() {
       .map((o) => ({ o, ...bookableNow(o, today) }))
       .filter((x) => x.ok);
     if (!offers.length) return null;
+    const forecast = await skiForecast(addDays(today, 1)).catch(() => null);
+    const skiDays = new Set(offers.flatMap(({ o, arrivals }) => arrivals.flatMap((a) => Array.from({ length: o.nights - 1 }, (_, i) => addDays(a, i + 1)))));
     return (
       <section className="section section--frost" id="ski-deal" aria-labelledby="ski-deal-h">
         <div className="container">
@@ -76,6 +80,7 @@ export async function SkiStayOffers() {
           <div className="stack-l">
             {offers.map(({ o, arrivals, left }) => <OfferCard key={o.id} o={o} arrivals={arrivals} left={left} />)}
           </div>
+          {forecast && <SkiForecastStrip forecast={forecast} skiDays={skiDays} />}
         </div>
       </section>
     );

@@ -1,0 +1,152 @@
+// Ski-day weather from the National Weather Service grid forecast. Pure: no imports, so
+// tests/skistay-weather.test.mjs runs it directly; lib/skistay/forecast.ts does the fetching.
+//
+// For a ski date D (Pacific time): "the night before" is D-1 6 PM to D 6 AM, "the ski day" is D 6 AM to 6 PM.
+// NWS snow comes in bins (usually 6 hours, on UTC hours) that straddle those boundaries, so night snow is
+// given three ways: `low` counts only bins wholly inside the night (what a "fresh snow" claim may use),
+// `est` splits straddling bins by time (an estimate, flagged), `high` counts every bin that touches it.
+// Anything missing stays null; nothing is invented.
+
+export type GridSeries = { uom?: string; values: { validTime: string; value: number | null }[] };
+export type Grid = {
+  updateTime?: string;
+  elevation?: { unitCode?: string; value: number | null };
+  snowfallAmount?: GridSeries;
+  skyCover?: GridSeries;
+  probabilityOfPrecipitation?: GridSeries;
+  windGust?: GridSeries;
+};
+
+export type DayWeather = {
+  skiDate: string;
+  /** inches of new snow the night before */
+  night: { low: number; est: number; high: number; split: boolean } | null;
+  /** inches of snow during the ski day (time-split estimate) */
+  daySnow: number | null;
+  /** highest chance of precipitation during ski hours, % */
+  popMax: number | null;
+  /** cloudiest sky during ski hours, % */
+  skyMax: number | null;
+  /** strongest gust during ski hours, mph */
+  gustMax: number | null;
+};
+
+export type BluebirdRules = { minNightSnowIn: number; maxPop: number; maxSky: number; maxGustMph: number };
+export const BLUEBIRD: BluebirdRules = { minNightSnowIn: 4, maxPop: 20, maxSky: 30, maxGustMph: 30 };
+
+const HOUR = 3_600_000;
+
+/** "2026-12-04T06:00:00+00:00/PT6H" (or P1DT6H) to [start, end) in epoch ms. */
+export function interval(validTime: string): [number, number] | null {
+  const [start, dur] = validTime.split('/');
+  const t = Date.parse(start);
+  const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(dur ?? '');
+  if (Number.isNaN(t) || !m) return null;
+  const ms = (Number(m[1] ?? 0) * 24 + Number(m[2] ?? 0)) * HOUR + Number(m[3] ?? 0) * 60_000;
+  return ms > 0 ? [t, t + ms] : null;
+}
+
+/** Epoch ms of a Pacific wall-clock hour on a date, through DST. */
+export function pacific(date: string, hour: number): number {
+  const [y, mo, d] = date.split('-').map(Number);
+  let guess = Date.UTC(y, mo - 1, d, hour + 8);
+  for (let i = 0; i < 2; i++) {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit' })
+      .formatToParts(new Date(guess));
+    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+    const shown = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'));
+    guess += Date.UTC(y, mo - 1, d, hour) - shown;
+  }
+  return guess;
+}
+
+const addDay = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+function toInches(v: number, uom?: string): number | null {
+  if (!uom || uom.endsWith(':mm')) return v / 25.4;
+  if (uom.endsWith(':cm')) return v / 2.54;
+  if (uom.endsWith(':m')) return v / 0.0254;
+  return null;
+}
+function toMph(v: number, uom?: string): number | null {
+  if (!uom || uom.endsWith('km_h-1')) return v / 1.609344;
+  if (uom.endsWith('m_s-1')) return v * 2.236936;
+  if (uom.endsWith('kt')) return v * 1.150779;
+  return null;
+}
+
+/** Do the series' intervals cover [a, b) completely (ignoring null values as gaps)? */
+function covers(s: GridSeries | undefined, a: number, b: number): boolean {
+  if (!s) return false;
+  const spans = s.values
+    .filter((v) => v.value !== null)
+    .map((v) => interval(v.validTime))
+    .filter((x): x is [number, number] => x !== null && x[1] > a && x[0] < b)
+    .sort((x, y) => x[0] - y[0]);
+  let at = a;
+  for (const [s0, e0] of spans) {
+    if (s0 > at) return false;
+    at = Math.max(at, e0);
+  }
+  return at >= b;
+}
+
+function accumulate(s: GridSeries | undefined, a: number, b: number) {
+  if (!covers(s, a, b)) return null;
+  let low = 0, est = 0, high = 0, split = false;
+  for (const v of s!.values) {
+    const iv = interval(v.validTime);
+    if (!iv || v.value === null || iv[1] <= a || iv[0] >= b) continue;
+    const inches = toInches(v.value, s!.uom);
+    if (inches === null) return null;
+    const overlap = Math.min(iv[1], b) - Math.max(iv[0], a);
+    const whole = iv[0] >= a && iv[1] <= b;
+    if (whole) low += inches;
+    else split = split || inches > 0;
+    est += inches * (overlap / (iv[1] - iv[0]));
+    high += inches;
+  }
+  const r = (x: number) => Math.round(x * 10) / 10;
+  return { low: r(low), est: r(est), high: r(high), split };
+}
+
+function peak(s: GridSeries | undefined, a: number, b: number, conv: (v: number) => number | null = (v) => v): number | null {
+  if (!covers(s, a, b)) return null;
+  let max = -Infinity;
+  for (const v of s!.values) {
+    const iv = interval(v.validTime);
+    if (!iv || v.value === null || iv[1] <= a || iv[0] >= b) continue;
+    const x = conv(v.value);
+    if (x === null) return null;
+    max = Math.max(max, x);
+  }
+  return Number.isFinite(max) ? Math.round(max) : null;
+}
+
+export function dayWeather(g: Grid, skiDate: string): DayWeather {
+  const nightA = pacific(addDay(skiDate, -1), 18);
+  const dayA = pacific(skiDate, 6);
+  const dayB = pacific(skiDate, 18);
+  const day = accumulate(g.snowfallAmount, dayA, dayB);
+  return {
+    skiDate,
+    night: accumulate(g.snowfallAmount, nightA, dayA),
+    daySnow: day ? day.est : null,
+    popMax: peak(g.probabilityOfPrecipitation, dayA, dayB),
+    skyMax: peak(g.skyCover, dayA, dayB),
+    gustMax: peak(g.windGust, dayA, dayB, (v) => toMph(v, g.windGust?.uom)),
+  };
+}
+
+/** True only when every number is known and passes. Night snow counts only bins wholly in the night. */
+export function isBluebird(w: DayWeather, r: BluebirdRules = BLUEBIRD): boolean {
+  if (!w.night || w.popMax === null || w.skyMax === null || w.gustMax === null) return false;
+  return w.night.low >= r.minNightSnowIn && w.popMax <= r.maxPop && w.skyMax <= r.maxSky && w.gustMax < r.maxGustMph;
+}
+
+/** The grid's elevation in feet, or null. */
+export function elevationFt(g: Grid): number | null {
+  const e = g.elevation;
+  if (!e || e.value === null) return null;
+  return Math.round(e.unitCode?.endsWith(':ft') ? e.value : e.value / 0.3048);
+}

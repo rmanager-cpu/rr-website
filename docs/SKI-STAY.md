@@ -32,6 +32,7 @@ Wednesday out skis Tuesday. Two overnight guests per package room at most.
 | Staff page | `/admin/ski` (`site/src/app/admin/(protected)/ski/page.tsx`, actions in `site/src/app/admin/ski-actions.ts`) |
 | Guest card | `site/src/components/SkiStayOffers.tsx`, on /stay/packages above Ski & Stay |
 | Weak nights and allowed packages (pure, tested) | `site/src/lib/skistay/windows.ts`, tests in `site/tests/skistay-windows.test.mjs` |
+| Ski-day weather from NWS grid data (pure, tested) | `site/src/lib/skistay/weather.ts`, tests in `site/tests/skistay-weather.test.mjs`; fetching in `forecast.ts`; strip in `site/src/components/SkiForecastStrip.tsx` |
 | Evaluator (BookingCenter read, Claude pick, suggestion, email) | `site/src/lib/skistay/evaluate.ts`, run by `/api/cron/ski-evaluate` (`site/vercel.json`) |
 
 The ticket journal is append-only: every hold, booking, hand-over, cancellation and adjustment is a row, so
@@ -106,9 +107,24 @@ rooms booked at most). Dec 11-15 came back with no rooms open and no minimum-sta
   are already set (The Wall uses them). Set values from bash, not PowerShell (hidden BOM).
 - A MyPMS package behind promo code `SKISTAY` whose dates cover what it suggests (or one per suggestion).
 
+## Weather
+
+The National Weather Service grid forecast at two points: the base village (Reno office grid REV 28,94,
+6,283 ft) and the upper mountain near High Camp (Sacramento office grid STO 89,87, 7,385 ft). Both coordinates
+are approximate; management can confirm them. The grid reaches about seven days; later days show
+"Beyond forecast", and nothing is filled in. No GFS long-range adapter yet.
+
+- "The night before" is 6 PM to 6 AM Pacific before a ski day; "the ski day" is 6 AM to 6 PM.
+- NWS snow comes in 6-hour bins that straddle those times, so night snow has a floor (bins wholly inside the
+  night), an estimate (split by time) and a ceiling. Public "new snow" and the bluebird badge use the floor.
+- Bluebird: at least 4" new overnight up top, and during ski hours precipitation chance 20% or less, sky
+  30% or less and gusts under 30 mph, at both points. Missing data never passes.
+- The 15-day strip sits under the live offer on /stay/packages (shown only while an offer is live), marks the
+  offer's ski days, and credits the NWS with the issue time. Guest copy never promises weather.
+- The evaluator gives the model the ski day's forecast as evidence and puts it in the email.
+
 ## Still to build
 
-- The 15-day forecast strip from the National Weather Service.
 - Reading BookingCenter's booking emails from frontdesk@ to mark package bookings automatically.
 - The Palisades partner code as the fallback when the lodge's tickets run out. The code is private: it lives
   in settings, never in this repo, the public page or anything the AI writes.

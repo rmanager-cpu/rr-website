@@ -6,6 +6,7 @@ import { liveAvailability } from '@/lib/bookingcenter/api';
 import { db } from '@/lib/db/pool';
 import { todayInTahoe } from '@/lib/events/recurrence';
 import { mailReady, sendStaffMail } from '@/lib/mail';
+import { skiForecast, weatherNote } from './forecast';
 import { addDays, dollars, occupancyTarget, periodFor, weekday } from './policy';
 import { createOffer, expireOffers, getState, ledgerBalances, listOffers, publishOffer, type SkiState } from './store';
 import { candidates, codePick, nights, toWindow, type Candidate, type RoomGroup, type StayWindow } from './windows';
@@ -110,7 +111,9 @@ You get the packages code has already approved: each is two nights for two in on
 two lift tickets at a set price, for one arrival date. Pick the one most worth offering now, or hold if none is worth
 it (for example, the nights are only mildly quiet and the tickets would serve better later in the season).
 Prefer the emptiest nights and the soonest dates that still leave a guest time to plan. Prefer the middle ticket price
-unless the nights are very empty (lower) or barely below target (higher).
+unless the nights are very empty (lower) or barely below target (higher). The ski day's National Weather
+Service forecast is evidence, when there is one: fresh snow and clear skies make a date easier to sell, strong
+wind or a storm harder; null means beyond the forecast, which is unknown, not bad.
 
 Write for a manager who will approve it with one tap:
 - reason: one plain sentence on why this one, citing the numbers you were given.
@@ -120,7 +123,7 @@ Write for guests, in the lodge's voice (warm, a little rowdy, short; never sales
 Never state a total price, a saving, a discount or a comparison to the resort's prices; never mention promo codes,
 partner codes, staff or anyone's name; never promise snow or weather.`;
 
-function describe(c: Candidate, free: number | null) {
+function describe(c: Candidate, free: number | null, weather: string | null) {
   const day = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   return {
     id: c.id,
@@ -134,10 +137,11 @@ function describe(c: Candidate, free: number | null) {
     nightsOccupiedAtMost: c.occupiedAtMost,
     occupancyTarget: c.target,
     ticketsLeftForThatPeriod: free,
+    skiDayWeather: weather,
   };
 }
 
-export async function modelPick(list: Candidate[], context: { today: string; sellableRooms: number; freeOn: (d: string) => number | null }): Promise<Pick & { raw?: unknown; model: string }> {
+export async function modelPick(list: Candidate[], context: { today: string; sellableRooms: number; freeOn: (d: string) => number | null; weatherOn: (d: string) => string | null }): Promise<Pick & { raw?: unknown; model: string }> {
   const model = MODEL();
   const fallback = (why: string): Pick & { model: string } => {
     const p = codePick(list);
@@ -180,7 +184,7 @@ export async function modelPick(list: Candidate[], context: { today: string; sel
         content: JSON.stringify({
           today: context.today,
           sellableRooms: context.sellableRooms,
-          packages: list.map((c) => describe(c, context.freeOn(c.skiDate))),
+          packages: list.map((c) => describe(c, context.freeOn(c.skiDate), context.weatherOn(c.skiDate))),
         }),
       }],
     });
@@ -296,7 +300,9 @@ export async function evaluate(opts: { now?: Date; force?: boolean } = {}): Prom
     }
   }
 
-  const pick = await modelPick(list, { today, sellableRooms: s.sellableRooms, freeOn });
+  const forecast = await skiForecast(today).catch(() => null);
+  const weatherOn = (d: string) => weatherNote(forecast?.days.find((x) => x.date === d));
+  const pick = await modelPick(list, { today, sellableRooms: s.sellableRooms, freeOn, weatherOn });
   const chosen = list.find((c) => c.id === pick.candidateId);
   if (!chosen) {
     await record({ action: 'hold', hash, input, model: pick.model, output: pick });
@@ -329,12 +335,12 @@ export async function evaluate(opts: { now?: Date; force?: boolean } = {}): Prom
     await publishOffer(offerId, 'evaluator');
     action = 'publish';
   }
-  await record({ action, hash, input, model: pick.model, output: pick, offerId });
-  await tell(chosen, pick, action, s.promo).catch((e) => console.error('ski mail:', e instanceof Error ? e.message : e));
+  await record({ action, hash, input: { ...input, weather: weatherOn(chosen.skiDate), forecastIssued: forecast?.issued ?? null }, model: pick.model, output: pick, offerId });
+  await tell(chosen, pick, action, s.promo, weatherOn(chosen.skiDate)).catch((e) => console.error('ski mail:', e instanceof Error ? e.message : e));
   return { action, note: `${action === 'publish' ? 'Published' : 'Suggested'} ${chosen.id}.`, offerId };
 }
 
-async function tell(c: Candidate, p: Pick, action: Decision['action'], promo: string) {
+async function tell(c: Candidate, p: Pick, action: Decision['action'], promo: string, weather: string | null) {
   if (!mailReady()) return;
   const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
   const lines = [
@@ -347,6 +353,7 @@ async function tell(c: Candidate, p: Pick, action: Decision['action'], promo: st
     `${c.roomLabel} (${c.roomTypes.join(', ')}), ${c.open} open. Room ${dollars(c.roomTotalCents)} for two nights at the regular rate.`,
     `Tickets ${dollars(c.ticketPriceCents)} each, ${c.tickets} per package, up to ${c.units} package${c.units > 1 ? 's' : ''}.`,
     `Nights booked at most: ${c.occupiedAtMost.join(' and ')} of target ${c.target}.`,
+    `Ski day forecast: ${weather ?? 'beyond the forecast'}.`,
     '',
     `Why: ${p.reason}${p.by === 'code' ? ' (code picked; no model ran)' : ''}`,
     '',
