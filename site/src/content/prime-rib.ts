@@ -26,10 +26,13 @@ export const primeRib = {
   /** Prime rib with the Johanson Cabernet. Management, 2026-12-03: $59, dine in only (no wine to go). */
   pairingPrice: 59,
   pairing: 'Johanson Estate Cabernet Sauvignon',
-  /** Toast's regular delivery charge (normally $3.99; more over 6 miles), so delivery reads "from". */
-  deliveryFrom: 3.99,
+  /** Toast's delivery charge (management, 2026-12-03: $4.99; more over 6 miles), so delivery reads "from". */
+  deliveryFrom: 4.99,
   delivery: true,
   onlineOrdering: true,
+  /** On the night, the order buttons read "Online ordering & delivery opens at 5 PM" until this time (24-hour
+   *  Tahoe time), then turn back into order buttons. Toast's online ordering opens at 5. Management, 2026-12-03. */
+  orderButtonFrom: '16:58',
   orderUrl: 'https://order.toasttab.com/online/river-ranch-lodge-restaurant-2285-river-rd',
   finePrint: 'Plus tax. A 3% fee applies to credit card payments.',
 };
@@ -61,6 +64,15 @@ export function primeRibState(now: Date = new Date()): { phase: PrimeRibPhase; n
   }
   return { phase: 'off', night: null };
 }
+
+/** Whether the order buttons are live: during service, and on the night from `orderButtonFrom`. */
+export function ordersOpen(phase: PrimeRibPhase, now: Date = new Date()) {
+  if (phase === 'open') return true;
+  return phase === 'today' && tahoeNow(now).time >= primeRib.orderButtonFrom;
+}
+
+/** What stands in for the order button before then. */
+export const ordersOpenLabel = 'Online ordering & delivery opens at 5 PM';
 
 /** Local and preview copies only: ?primeRibPreview=upcoming|soon|today|open|off. */
 export function previewPrimeRib(value: string | null | undefined): PrimeRibPhase | null {

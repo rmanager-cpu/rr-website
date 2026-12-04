@@ -263,6 +263,8 @@ h1, h2, h3, h4 { margin: 0; text-wrap: balance; }
 .btn--cream, .btn--light { background: var(--snow); border-color: var(--snow); color: var(--ink); }
 .btn--cream:hover, .btn--light:hover { background: var(--amber); border-color: var(--amber); color: var(--ink); }
 .btn--sm { min-height: 42px; padding: 0 22px; font-size: 0.68rem; }
+/* A label in a button's place (e.g. "ordering opens at 5"): looks like the button, does nothing. */
+.btn--wait, .btn--wait[aria-disabled='true'] { opacity: 1; cursor: default; pointer-events: none; transform: none; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
 @media (max-width: 480px) { .btn { white-space: normal; } }
 
