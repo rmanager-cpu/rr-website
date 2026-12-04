@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { Lines } from '@/components/fl/Lines';
 import { photos } from '@/content/photos';
 import { business, fullAddress } from '@/content/site';
-import { nightLabel, primeRib, primeRibPrices, primeRibWays, whenLabel, type PrimeRibNight, type PrimeRibPhase } from '@/content/prime-rib';
+import { nightLabel, ordersOpen, ordersOpenLabel, primeRib, primeRibPrices, primeRibWays, whenLabel, type PrimeRibNight, type PrimeRibPhase } from '@/content/prime-rib';
 import './turkey-plate.css';
 
 const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${business.name}, ${fullAddress}`)}`;
@@ -23,7 +23,9 @@ export function PrimeRibPlate({ phase, night }: { phase: Exclude<PrimeRibPhase, 
             Slow-roasted prime rib, carved to order, about {primeRib.plates} a night. In the dining room, pair it with {primeRib.pairing}. When it’s gone, it’s gone.
           </p>
           <div className="btn-row" data-reveal data-reveal-delay="200">
-            {orderOnline && <a href={primeRib.orderUrl} className="btn">Order takeout or delivery</a>}
+            {orderOnline && (ordersOpen(phase)
+              ? <a href={primeRib.orderUrl} className="btn">Order takeout or delivery</a>
+              : <span className="btn btn--wait" aria-disabled="true">{ordersOpenLabel}</span>)}
             <a href={`tel:${business.phoneE164}`} className={orderOnline ? 'btn btn--ghost' : 'btn'}>{business.phone}</a>
           </div>
           {!tonight && primeRib.onlineOrdering && <p className="small" data-reveal data-reveal-delay="250">Takeout and delivery orders open {nightLabel(night)} at 5 PM.</p>}

@@ -6,12 +6,12 @@ import { Lines } from '@/components/fl/Lines';
 import { usePrimeRib } from '@/components/usePrimeRib';
 import { photos } from '@/content/photos';
 import { business } from '@/content/site';
-import { nightTab, primeRib, primeRibPrices, primeRibWays, whenLabel } from '@/content/prime-rib';
+import { nightTab, ordersOpenLabel, primeRib, primeRibPrices, primeRibWays, whenLabel } from '@/content/prime-rib';
 
 /** Thursday Night Carve under the home page hero (content/prime-rib.ts), in the turkey band's card. Shows
  *  the two days before a night and on the night; the order button on the night itself. */
 export function PrimeRibBand() {
-  const { phase, night } = usePrimeRib();
+  const { phase, night, ordering } = usePrimeRib();
   if (!night || !(phase === 'soon' || phase === 'today' || phase === 'open')) return null;
   const tonight = phase !== 'soon';
   const orderOnline = tonight && primeRib.onlineOrdering;
@@ -39,7 +39,9 @@ export function PrimeRibBand() {
             <div className="btn-row">
               {orderOnline ? (
                 <>
-                  <a className="btn" href={primeRib.orderUrl}>Order takeout or delivery</a>
+                  {ordering
+                    ? <a className="btn" href={primeRib.orderUrl}>Order takeout or delivery</a>
+                    : <span className="btn btn--wait" aria-disabled="true">{ordersOpenLabel}</span>}
                   <Link className="btn btn--ghost" href="/prime-rib">Details</Link>
                 </>
               ) : (

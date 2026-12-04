@@ -12,7 +12,7 @@ import './turkey-bar.css';
  *  with their categories and fine print, on /prime-rib and the home band). Hideable for the visit. */
 export function PrimeRibBar() {
   const pathname = usePathname();
-  const { phase, night } = usePrimeRib();
+  const { phase, night, ordering } = usePrimeRib();
   const [hidden, setHidden] = useState(false);
   const barRef = useRef<HTMLElement>(null);
   const [barHeight, setBarHeight] = useState<number | null>(null);
@@ -56,7 +56,7 @@ export function PrimeRibBar() {
           <strong>Thursday Night Carve: prime rib</strong>
           <span>{when} · {primeRibWays().toLowerCase()}</span>
         </p>
-        {phase === 'open' && primeRib.onlineOrdering ? (
+        {ordering && primeRib.onlineOrdering ? (
           <a className="btn btn--sm turkey-bar__btn" href={primeRib.orderUrl}>
             <span className="turkey-bar__long">Order takeout or delivery</span>
             <span className="turkey-bar__short" aria-hidden="true">Order now</span>
