@@ -9,8 +9,8 @@ import { BLUEBIRD, dayWeather, elevationFt, isBluebird, type DayWeather, type Gr
 // The grid reaches about seven days; later days are "Beyond forecast". Fetched server-side with an identifying User-Agent and cached for 30 minutes.
 
 const POINTS = {
-  lodge: { label: 'At the lodge', grid: 'REV/29,93' }, // River Ranch, 39.1823,-120.2011
-  ward: { label: 'Ward Peak', grid: 'STO/89,85' }, // Ward Peak, 39.1530,-120.2580
+  lodge: { label: 'Lodge forecast', grid: 'REV/29,93' }, // River Ranch, 39.1823,-120.2011
+  ward: { label: 'Upper mountain forecast', grid: 'STO/89,85' }, // Ward Peak, 39.1530,-120.2580
 } as const;
 const UA = 'RiverRanchLodge-website (www.riverranchlodge.com)';
 

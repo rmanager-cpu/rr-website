@@ -29,10 +29,10 @@ function Day({ d, ski }: { d: ForecastDay; ski: boolean }) {
       ) : (
         <>
           {d.bluebird && <span className="sty-wx-badge">Bluebird</span>}
-          <span className="sty-wx-where">Ward Peak</span>
+          <span className="sty-wx-where">Upper mountain</span>
           {newSnow(d.ward) && <span className="sty-wx-snow">{newSnow(d.ward)}</span>}
           <span className="sty-wx-note">{sky(d.ward?.skyMax ?? null) ?? '—'}{windy ? ', windy' : ''}</span>
-          <span className="sty-wx-where">At the lodge</span>
+          <span className="sty-wx-where">Lodge</span>
           {newSnow(d.lodge) && <span className="sty-wx-snow">{newSnow(d.lodge)}</span>}
           <span className="sty-wx-note">{sky(d.lodge?.skyMax ?? null) ?? '—'}</span>
         </>
@@ -49,13 +49,13 @@ export function SkiForecastStrip({ forecast, skiDays }: { forecast: Forecast; sk
   const { lodge, ward } = forecast.elevations;
   return (
     <div className="sty-wx" data-reveal>
-      <h3 className="label">Ward Peak and the lodge, next 15 days</h3>
+      <h3 className="label">Upper mountain and lodge forecast, next 15 days</h3>
       <ol className="sty-wx-days">
         {forecast.days.map((d) => <Day key={d.date} d={d} ski={skiDays.has(d.date)} />)}
       </ol>
       <p className="sty-ski-fine">
-        New snow is what falls 6 PM to 6 AM before a ski day, counted conservatively. Forecast from the National Weather
-        Service grid over Ward Peak{ward ? ` (${ward.toLocaleString()} ft)` : ''} and River Ranch{lodge ? ` (${lodge.toLocaleString()} ft)` : ''}
+        New snow is what falls 6 PM to 6 AM before a ski day, counted conservatively. Upper mountain forecast: the National
+        Weather Service grid over Ward Peak{ward ? ` (${ward.toLocaleString()} ft)` : ''}. Lodge forecast: the same at River Ranch{lodge ? ` (${lodge.toLocaleString()} ft)` : ''}
         {issued ? `, issued ${issued}` : ''}. Forecasts change; the package doesn&apos;t depend on the weather.
       </p>
     </div>
