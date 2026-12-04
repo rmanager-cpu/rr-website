@@ -65,3 +65,24 @@ test('runs on a real NWS grid shape', async () => {
   const w = dayWeather(g, '2026-12-06');
   assert.ok(w.night === null || w.night.low <= w.night.est + 0.05 && w.night.est <= w.night.high + 0.05);
 });
+
+test('GFS outlook: one line a day, snow/mix/dry from four bins, nothing when a bin is missing', async () => {
+  const { outlookDay } = await import('../src/lib/skistay/weather.ts');
+  const H = 3_600_000, d = Date.parse('2026-12-14T00:00:00Z');
+  const bin = (h, precipMm, snowFrac, cloudPct) => ({ endMs: d + h * H, precipMm, snowFrac, cloudPct });
+  assert.deepEqual(outlookDay([bin(6, 6, 1, 90), bin(12, 4, 1, 90), bin(18, 0, 0, 90), bin(24, 0, 0, 80)], '2026-12-14'), { kind: 'snow', sky: 'cloudy' });
+  assert.deepEqual(outlookDay([bin(6, 3, 0, 50), bin(12, 0, 0, 40), bin(18, 0, 0, 20), bin(24, 0, 0, 10)], '2026-12-14'), { kind: 'mix', sky: 'clear' });
+  assert.deepEqual(outlookDay([bin(6, 0.2, 0, 50), bin(12, 0, 0, 40), bin(18, 0, 0, 50), bin(24, 0, 0, 60)], '2026-12-14'), { kind: 'dry', sky: 'some' });
+  assert.equal(outlookDay([bin(6, 0, 0, 0), bin(12, 0, 0, 0), bin(18, 0, 0, 0)], '2026-12-14'), null);
+});
+
+test('GRIB2 reader: simple packing, periods, and skips what it cannot read', async () => {
+  const { readGrib } = await import('../src/lib/skistay/grib.ts');
+  const { readFileSync, existsSync } = await import('node:fs');
+  const f = process.env.GFS_SAMPLE;
+  if (!f || !existsSync(f)) return; // optional: GFS_SAMPLE=path/to/cut.grb2
+  const fields = readGrib(new Uint8Array(readFileSync(f)));
+  const apcp = fields.find((x) => x.category === 1 && x.parameter === 8 && x.periodHours === 6);
+  assert.ok(apcp && apcp.value !== null && apcp.value >= 0);
+  assert.equal(readGrib(new Uint8Array([1, 2, 3])).length, 0);
+});

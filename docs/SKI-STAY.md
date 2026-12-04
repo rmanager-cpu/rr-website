@@ -112,8 +112,11 @@ rooms booked at most). Dec 11-15 came back with no rooms open and no minimum-sta
 The National Weather Service grid forecast at two points (management's pick, Dec 4): River Ranch itself (Reno
 office grid REV 29,93, about 6,480 ft) and Ward Peak at the top of Alpine's Summit chair (Sacramento office grid
 STO 89,85, about 8,235 ft; the peak is 8,637 ft, a grid cell averages about 2.5 km of terrain). The strip shows
-both for each day, each with its own elevation. The grid reaches about seven days; later days show
-"Beyond forecast", and nothing is filled in. No GFS long-range adapter yet.
+both for each day, each with its own elevation. The NWS grid reaches about seven days. Days 8-15 come from NOAA's GFS model
+(`site/src/lib/skistay/gfs.ts`, read by `grib.ts`): one grid point at 39.25 N, 120.25 W over Alpine Meadows,
+from NOAA's NOMADS server (free, no key). It gives one line per day, "Snow likely", "Rain or mix" or "Dry", plus
+the sky; no inches, no bluebird, no upper/lodge split. Each day on the strip is labeled "NWS" or "NOAA GFS".
+A day neither covers says "No forecast yet".
 
 - "The night before" is 6 PM to 6 AM Pacific before a ski day; "the ski day" is 6 AM to 6 PM.
 - NWS snow comes in 6-hour bins that straddle those times, so night snow has a floor (bins wholly inside the

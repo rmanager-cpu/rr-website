@@ -147,3 +147,5 @@ html.fl-motion .sty-curtain .sty-curtain__morning { opacity: 0; }
 .sty-wx-snow { font-weight: 700; }
 .sty-wx-note { opacity: .85; }
 .sty-wx-where { margin-top: 4px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .6; }
+.sty-wx-day.is-gfs { background: transparent; border-style: dashed; }
+.sty-wx-src { margin-top: auto; padding-top: 4px; font-size: 11px; font-weight: 700; letter-spacing: .05em; opacity: .55; }

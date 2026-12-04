@@ -1,6 +1,7 @@
 import 'server-only';
 import { addDays } from './policy';
-import { BLUEBIRD, dayWeather, elevationFt, isBluebird, type DayWeather, type Grid } from './weather';
+import { gfsBins } from './gfs';
+import { BLUEBIRD, dayWeather, elevationFt, isBluebird, outlookDay, type DayWeather, type Grid, type Outlook } from './weather';
 
 // The National Weather Service grid forecast at two points (management's pick, Dec 4): River Ranch itself, on
 // the Truckee at Alpine Meadows Road, and Ward Peak at the top of Alpine's Summit chair (8,637 ft). They fall on
@@ -33,7 +34,11 @@ export type ForecastDay = {
   lodge: DayWeather | null;
   ward: DayWeather | null;
   bluebird: boolean;
-  /** the grid has nothing for this day */
+  /** where this day's weather comes from: the NWS grid, else NOAA's GFS outlook, else nothing */
+  source: 'nws' | 'gfs' | null;
+  /** GFS outlook, only on days the NWS grid doesn't reach */
+  outlook: Outlook | null;
+  /** no data at all for this day */
   beyond: boolean;
 };
 
@@ -41,15 +46,19 @@ export type Forecast = {
   days: ForecastDay[];
   issued: string | null;
   elevations: { lodge: number | null; ward: number | null };
-  source: string;
+  /** the GFS run used (ISO), when any day comes from it */
+  gfsRun: string | null;
 };
 
 const known = (w: DayWeather | null) => Boolean(w && (w.night || w.popMax !== null || w.skyMax !== null));
 
-/** 15 days from `from`. Null when neither grid answers. */
+/** 15 days from `from`: NWS where its grid reaches, NOAA GFS after. Null when nothing answers. */
 export async function skiForecast(from: string, days = 15): Promise<Forecast | null> {
   const [b, u] = await Promise.all([grid(POINTS.lodge.grid), grid(POINTS.ward.grid)]);
-  if (!b && !u) return null;
+  const dates = Array.from({ length: days }, (_, i) => addDays(from, i));
+  const nwsDates = new Set(dates.filter((d) => known(b ? dayWeather(b, d) : null) || known(u ? dayWeather(u, d) : null)));
+  const gfs = await gfsBins(dates.filter((d) => !nwsDates.has(d))).catch(() => null);
+  if (!b && !u && !gfs) return null;
   const out: ForecastDay[] = [];
   for (let i = 0; i < days; i++) {
     const date = addDays(from, i);
@@ -60,20 +69,26 @@ export async function skiForecast(from: string, days = 15): Promise<Forecast | n
       && lodge.popMax !== null && lodge.popMax <= BLUEBIRD.maxPop
       && lodge.skyMax !== null && lodge.skyMax <= BLUEBIRD.maxSky
       && lodge.gustMax !== null && lodge.gustMax < BLUEBIRD.maxGustMph);
-    out.push({ date, lodge, ward, bluebird, beyond: !known(lodge) && !known(ward) });
+    if (nwsDates.has(date)) {
+      out.push({ date, lodge, ward, bluebird, source: 'nws', outlook: null, beyond: false });
+    } else {
+      const outlook = gfs ? outlookDay(gfs.bins, date) : null;
+      out.push({ date, lodge: null, ward: null, bluebird: false, source: outlook ? 'gfs' : null, outlook, beyond: !outlook });
+    }
   }
   const issued = [b?.updateTime, u?.updateTime].filter(Boolean).sort()[0] ?? null;
   return {
     days: out,
     issued,
     elevations: { lodge: b ? elevationFt(b) : null, ward: u ? elevationFt(u) : null },
-    source: 'National Weather Service (Reno and Sacramento offices), grid forecast',
+    gfsRun: gfs && out.some((d) => d.source === 'gfs') ? new Date(gfs.runMs).toISOString() : null,
   };
 }
 
 /** One short line a manager (or the model) can weigh: "Tue: 0-0.4\" overnight, sky 25%, gusts 41 mph up top". */
 export function weatherNote(d: ForecastDay | undefined): string | null {
   if (!d || d.beyond) return null;
+  if (d.source === 'gfs' && d.outlook) return `NOAA GFS outlook (low confidence): ${d.outlook.kind === 'snow' ? 'snow likely' : d.outlook.kind === 'mix' ? 'rain or mix' : 'dry'}`;
   const w = d.ward ?? d.lodge;
   if (!w) return null;
   const parts: string[] = [];

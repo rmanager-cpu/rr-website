@@ -150,3 +150,29 @@ export function elevationFt(g: Grid): number | null {
   if (!e || e.value === null) return null;
   return Math.round(e.unitCode?.endsWith(':ft') ? e.value : e.value / 0.3048);
 }
+
+// ---- NOAA GFS outlook (days past the NWS grid) ----------------------------------------------------
+// One GFS grid point (0.25 degrees, about 17 miles) covers the whole area, so the outlook is one regional
+// line per day, never an upper/lodge split, and never inches of snow.
+
+/** One six-hour GFS bin ending at `endMs`. */
+export type GfsBin = { endMs: number; precipMm: number | null; snowFrac: number | null; cloudPct: number | null };
+export type Outlook = { kind: 'snow' | 'mix' | 'dry'; sky: 'clear' | 'some' | 'cloudy' | null };
+
+/**
+ * The outlook for a ski date: its four bins from 4 PM the day before to 4 PM (Pacific, about), which are the
+ * GFS bins ending at 06, 12, 18 and 24 UTC of that date. Null unless all four are there.
+ */
+export function outlookDay(bins: GfsBin[], skiDate: string): Outlook | null {
+  const day = Date.parse(`${skiDate}T00:00:00Z`);
+  const want = [6, 12, 18, 24].map((h) => day + h * HOUR);
+  const got = want.map((t) => bins.find((b) => b.endMs === t));
+  if (got.some((b) => !b || b.precipMm === null || b.snowFrac === null)) return null;
+  const precip = got.reduce((s, b) => s + (b!.precipMm as number), 0);
+  const snowy = got.reduce((s, b) => s + (b!.precipMm as number) * (b!.snowFrac as number), 0);
+  const kind = precip < 1 ? 'dry' : snowy / precip >= 0.5 ? 'snow' : 'mix';
+  // Daytime sky: the bins ending 18 and 24 UTC (10 AM to 4 PM Pacific, about).
+  const day2 = [got[2]!.cloudPct, got[3]!.cloudPct];
+  const cloud = day2.every((c) => c !== null) ? ((day2[0] as number) + (day2[1] as number)) / 2 : null;
+  return { kind, sky: cloud === null ? null : cloud <= 30 ? 'clear' : cloud <= 70 ? 'some' : 'cloudy' };
+}
