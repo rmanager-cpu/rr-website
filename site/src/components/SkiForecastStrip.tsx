@@ -44,13 +44,13 @@ export function SkiForecastStrip({ forecast, skiDays }: { forecast: Forecast; sk
   const { base, upper } = forecast.elevations;
   return (
     <div className="sty-wx" data-reveal>
-      <h3 className="label">Palisades Tahoe, next 15 days</h3>
+      <h3 className="label">Alpine Meadows, next 15 days</h3>
       <ol className="sty-wx-days">
         {forecast.days.map((d) => <Day key={d.date} d={d} ski={skiDays.has(d.date)} />)}
       </ol>
       <p className="sty-ski-fine">
-        New snow is what falls 6 PM to 6 AM before a ski day, counted conservatively. Forecast from the National Weather
-        Service grid{upper ? ` (upper mountain, ${upper.toLocaleString()} ft` : ''}{upper && base ? `; base ${base.toLocaleString()} ft)` : upper ? ')' : ''}
+        New snow is what falls 6 PM to 6 AM before a ski day, counted conservatively, at Ward Peak. Forecast from the
+        National Weather Service grid over Ward Peak{upper ? ` (${upper.toLocaleString()} ft)` : ''} and the Alpine base{base ? ` (${base.toLocaleString()} ft)` : ''}
         {issued ? `, issued ${issued}` : ''}. Forecasts change; the package doesn&apos;t depend on the weather.
       </p>
     </div>

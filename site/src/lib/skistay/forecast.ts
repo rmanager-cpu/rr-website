@@ -2,14 +2,15 @@ import 'server-only';
 import { addDays } from './policy';
 import { BLUEBIRD, dayWeather, elevationFt, isBluebird, type DayWeather, type Grid } from './weather';
 
-// The National Weather Service grid forecast for Palisades Tahoe, two points: the base village and the upper
-// mountain (High Camp). They fall on two different NWS grids (Reno and Sacramento offices), each with its own
-// elevation, so the two are shown as given, never blended. The grid reaches about seven days; later days
-// are "Beyond forecast". Fetched server-side with an identifying User-Agent and cached for 30 minutes.
+// The National Weather Service grid forecast for the Alpine Meadows side of Palisades Tahoe (the lodge's side),
+// two points: the Alpine base lodge and Ward Peak (top of Summit chair, 8,637 ft). They fall on two NWS grids
+// (Reno and Sacramento offices). A grid cell averages about 2.5 km of terrain, so the base cell sits near
+// 7,770 ft and the Ward Peak cell near 8,235 ft; the strip shows each cell's own elevation, never blended.
+// The grid reaches about seven days; later days are "Beyond forecast". Fetched server-side with an identifying User-Agent and cached for 30 minutes.
 
 const POINTS = {
-  base: { label: 'Base', grid: 'REV/28,94' }, // Olympic Valley village, 39.1969,-120.2354
-  upper: { label: 'Upper mountain', grid: 'STO/89,87' }, // High Camp area, 39.1840,-120.2640
+  base: { label: 'Alpine base', grid: 'REV/27,93' }, // Alpine Meadows base lodge, 39.1645,-120.2387
+  upper: { label: 'Ward Peak', grid: 'STO/89,85' }, // Ward Peak, 39.1530,-120.2580
 } as const;
 const UA = 'RiverRanchLodge-website (www.riverranchlodge.com)';
 

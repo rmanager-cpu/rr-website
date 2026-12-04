@@ -109,9 +109,10 @@ rooms booked at most). Dec 11-15 came back with no rooms open and no minimum-sta
 
 ## Weather
 
-The National Weather Service grid forecast at two points: the base village (Reno office grid REV 28,94,
-6,283 ft) and the upper mountain near High Camp (Sacramento office grid STO 89,87, 7,385 ft). Both coordinates
-are approximate; management can confirm them. The grid reaches about seven days; later days show
+The National Weather Service grid forecast on the Alpine Meadows side (the lodge's side, management's call
+Dec 4): the Alpine base lodge (Reno office grid REV 27,93) and Ward Peak, top of Summit chair (Sacramento office
+grid STO 89,85). A grid cell averages about 2.5 km of terrain, so the cells sit near 7,770 ft and 8,235 ft
+rather than the base's 6,835 ft and the peak's 8,637 ft; the strip shows each cell's own elevation. The grid reaches about seven days; later days show
 "Beyond forecast", and nothing is filled in. No GFS long-range adapter yet.
 
 - "The night before" is 6 PM to 6 AM Pacific before a ski day; "the ski day" is 6 AM to 6 PM.
