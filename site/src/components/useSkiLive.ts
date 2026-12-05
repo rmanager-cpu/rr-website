@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import type { SkiLiveSummary } from '@/app/api/ski/live/route';
 
-// One fetch of /api/ski/live per page view, shared by the banner and the home card.
+// One fetch of /api/ski/live per page view, shared by the site-wide bar, the home banner and the Stay strip.
 let pending: Promise<SkiLiveSummary> | null = null;
 
 export function useSkiLive(): SkiLiveSummary | null {
   const [v, setV] = useState<SkiLiveSummary | null>(null);
   useEffect(() => {
-    pending ??= fetch('/api/ski/live').then((r) => (r.ok ? r.json() : { on: false })).catch(() => ({ on: false }));
+    const off: SkiLiveSummary = { on: false, rack: null, snowInches: null };
+    pending ??= fetch('/api/ski/live').then((r) => (r.ok ? r.json() : off)).catch(() => off);
     let live = true;
     pending.then((x) => live && setV(x));
     return () => { live = false; };

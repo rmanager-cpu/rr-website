@@ -1,40 +1,34 @@
-/* Ski & Stay widget (components/SkiWidget.tsx): a navy panel with the day's headline and four numbers, a blue
-   band of tear-off lift tickets, then a light booking card cut like a ticket. Navy #10263b, ice #a5d9f4, gold #f4ba68. */
-.skw { --navy: #10263b; --line: #33495b; --ice: #a5d9f4; --gold: #f4ba68; --mut: #bccbd7;
+/* Ski & Stay widget (components/SkiWidget.tsx): one blue band in the look of a lift-ticket rack ("Lift Ticket"
+   site concept): the day's headline and three numbers in poster type, a cream tear-off ticket for each of the next
+   eight days, and under the rack a cream panel that says how to book the picked day. Blue #1f4e8c, ink #12263f,
+   cream #fffaf0, ticket yellow #ffe9a8. */
+.skw { --tk-ink: #12263f; --tk-blue: #1f4e8c; --tk-card: #fffaf0; --tk-paper: #f4efe4; --tk-red: #d7372f; --tk-stamp: #c22a23; --tk-mustard: #f2b632; --tk-yellow: #ffe9a8; --tk-mut: #3a4a5e;
   max-width: 1180px; margin: 0 auto; min-width: 0; width: 100%; }
-.skw-panel { background: var(--navy); color: #f2f6f8; border-radius: 18px; overflow: hidden; min-width: 0; }
-.skw-say { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 20px 34px; align-items: center; padding: 26px 26px 24px; min-width: 0; }
-.skw-title { margin: 0; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: clamp(2.1rem, 4.2vw, 3rem); line-height: 1; color: #f2f6f8; text-wrap: balance; }
-.skw-panel--bluebird .skw-title, .skw-panel--powder .skw-title { color: var(--ice); }
-.skw-panel--sunny .skw-title { color: var(--gold); }
-.skw-line { margin: 10px 0 0; font-size: 17px; line-height: 1.4; color: #dbe5ec; text-wrap: balance; }
-.skw-tonight { margin: 10px 0 0; font-size: 15px; font-weight: 700; color: var(--gold); }
-.skw-stats { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px 0; }
-.skw-stat { padding: 0 16px; border-left: 1px solid var(--line); min-width: 0; }
-.skw-stat small { display: block; color: var(--mut); font-size: 12.5px; line-height: 1.35; }
-.skw-stat small:first-child { font-weight: 700; color: #f2f6f8; }
-.skw-stat b { display: block; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: clamp(26px, 2.6vw, 31px); line-height: 1.15; color: var(--ice); }
+.skw-band { min-width: 0; background: var(--tk-blue); border: 3px solid var(--tk-ink); border-radius: 18px; overflow: hidden; color: var(--tk-paper); }
+.skw-admit { padding-top: 10px; white-space: nowrap; overflow: hidden; text-align: center;
+  font: 800 12px/1 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: 0.4em; text-transform: uppercase; color: rgba(244, 239, 228, 0.4); }
+.skw-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 40px; padding: 22px 28px 0; }
+.skw-hello { flex: 999 1 420px; min-width: 0; }
+.skw-title { margin: 0; font: 900 clamp(3.4rem, 6vw, 4.75rem)/0.9 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: 0.01em; text-transform: uppercase; color: var(--tk-paper); text-wrap: balance; }
+.skw-line { margin: 10px 0 0; max-width: 54ch; font-size: 17px; line-height: 1.45; color: var(--tk-paper); }
+.skw-tonight { font-weight: 700; color: var(--tk-yellow); }
+.skw-stats { display: flex; gap: 30px; margin: 0; }
+.skw-stat dt { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+.skw-stat dd { margin: 0; font: 900 44px/1 var(--font-ticket), var(--font-sans), sans-serif; color: var(--tk-yellow); white-space: nowrap; }
 
-/* Eight days as tear-off lift tickets, in the look of the "Lift Ticket" site concept: cream tickets on a blue
-   band, poster numerals, a punched hole, a perforated stub. Each ticket's bar is that day's new snow. */
-.skw-band { --tk-ink: #12263f; --tk-blue: #1f4e8c; --tk-card: #fffaf0; --tk-paper: #f4efe4; --tk-red: #d7372f; --tk-mustard: #f2b632;
-  position: relative; min-width: 0; background: var(--tk-blue); border-top: 3px solid var(--tk-ink); color: var(--tk-paper); }
-.skw-band::before { content: 'Admit one · Admit one · Admit one · Admit one · Admit one · Admit one · Admit one · Admit one · Admit one · Admit one · Admit one · Admit one';
-  position: absolute; left: 0; right: 0; top: 10px; white-space: nowrap; overflow: hidden; text-align: center;
-  font: 800 12px/1 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: 0.4em; text-transform: uppercase; color: rgba(244, 239, 228, 0.38); }
-.skw-band__head { margin: 0; padding: 38px 24px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 15px; }
-.skw-band__head b { font: 900 30px/1 var(--font-ticket), var(--font-sans), sans-serif; text-transform: uppercase; letter-spacing: 0.02em; }
-.skw-rail { display: grid; grid-template-columns: repeat(8, minmax(116px, 1fr)); gap: 16px; padding: 24px 24px 28px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+/* The rack. Every ticket is a button: its bar is that day's new snow, its tag says how you get lift tickets. */
+.skw-band__head { margin: 0; padding: 26px 28px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 15.5px; line-height: 1.45; color: var(--tk-paper); }
+.skw-band__head b { font: 900 30px/1 var(--font-ticket), var(--font-sans), sans-serif; text-transform: uppercase; letter-spacing: 0.02em; color: var(--tk-yellow); }
+.skw-rail { --bar: 60px; display: grid; grid-template-columns: repeat(8, minmax(116px, 1fr)); gap: 16px; padding: 26px 28px 30px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .skw-rail::-webkit-scrollbar { display: none; }
-.skw-tkt { --tc: var(--tk-mustard); --tf: var(--tk-ink); position: relative; display: block; min-width: 0; padding: 0; border: 0; background: none; color: var(--tk-ink); text-align: center; font: inherit;
+.skw-tkt { --tc: var(--tk-mustard); --tf: var(--tk-ink); position: relative; display: block; min-width: 0; padding: 0; border: 0; background: none; color: var(--tk-ink); text-align: center; font: inherit; cursor: pointer;
   transform: rotate(var(--tilt, 0deg)); transition: transform 0.35s var(--ease, ease); filter: drop-shadow(4px 4px 0 var(--tk-ink)); scroll-snap-align: center; }
 .skw-tkt:nth-child(odd) { --tilt: -1.4deg; }
 .skw-tkt:nth-child(even) { --tilt: 1.2deg; }
 .skw-tkt:nth-child(3n) { --tilt: 2deg; }
-button.skw-tkt { cursor: pointer; }
-button.skw-tkt:hover { transform: translateY(-6px) rotate(0deg); }
-button.skw-tkt:focus-visible { outline: 3px solid var(--tk-mustard); outline-offset: 4px; }
-.skw-tkt[aria-pressed='true'] { transform: translateY(-8px) rotate(0deg); }
+.skw-tkt:hover { transform: translateY(-6px) rotate(0deg); }
+.skw-tkt:focus-visible { outline: 3px solid var(--tk-mustard); outline-offset: 4px; }
+.skw-tkt[aria-pressed='true'] { transform: translateY(-9px) rotate(0deg); }
 .skw-tkt--bluebird { --tc: var(--tk-red); --tf: var(--tk-paper); }
 .skw-tkt--powder { --tc: #5b93dc; }
 .skw-tkt--cruiser { --tc: #c9e3f0; }
@@ -46,97 +40,145 @@ button.skw-tkt:focus-visible { outline: 3px solid var(--tk-mustard); outline-off
 .skw-tkt__hole { width: 12px; height: 12px; border-radius: 50%; background: var(--tk-blue); border: 2.5px solid var(--tk-ink); }
 .skw-tkt__main { display: flex; align-items: flex-end; justify-content: center; gap: 10px; height: 82px; padding: 10px 8px 0; }
 .skw-tkt__num { font: 900 74px/0.8 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: -0.02em; }
-.skw-tkt__plot { display: flex; align-items: flex-end; justify-content: center; width: 26px; height: 64px; }
+.skw-tkt__plot { display: flex; align-items: flex-end; justify-content: center; width: 26px; height: calc(var(--bar) + 4px); }
 .skw-tkt__bar { width: 22px; display: flex; flex-direction: column; border: 2px solid var(--tk-ink); border-radius: 4px 4px 0 0; overflow: hidden; background: var(--tk-blue); }
+.skw-tkt__bar span { height: calc(var(--bar) * var(--f, 0)); }
 .skw-tkt__bar .n { background: var(--tk-blue); }
 .skw-tkt__bar .d { background: #8fbcee; }
 .skw-tkt__plot .skw-mark { width: 26px; height: 26px; margin: 0 0 4px; color: #e0961a; }
 .skw-tkt--cruiser .skw-tkt__plot .skw-mark { color: #6f93ba; }
-.skw-tkt__type { display: block; padding: 9px 0 10px; font: 700 10px/1 var(--font-sans), sans-serif; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.72; white-space: nowrap; min-height: 29px; }
+.skw-tkt__type { display: block; padding: 9px 0 10px; font: 700 10px/1 var(--font-sans), sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tk-mut); white-space: nowrap; min-height: 29px; }
 .skw-tkt__stub { display: block; background: var(--tk-card); border: 2.5px solid var(--tk-ink); border-top: 0; border-radius: 0 0 10px 10px; padding: 10px 4px 10px; transform-origin: 0 0; transition: transform 0.4s var(--ease, ease);
   -webkit-mask: radial-gradient(circle 8px at 0 0, transparent 7.5px, #000 8px) left / 51% 100% no-repeat, radial-gradient(circle 8px at 100% 0, transparent 7.5px, #000 8px) right / 51% 100% no-repeat;
   mask: radial-gradient(circle 8px at 0 0, transparent 7.5px, #000 8px) left / 51% 100% no-repeat, radial-gradient(circle 8px at 100% 0, transparent 7.5px, #000 8px) right / 51% 100% no-repeat; }
-.skw-tkt--deal .skw-tkt__stub { background: #ffe9a8; }
+.skw-tkt--deal .skw-tkt__stub { background: var(--tk-yellow); }
 .skw-tkt__stub b { display: block; font: 800 20px/1 var(--font-ticket), var(--font-sans), sans-serif; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
-.skw-tkt__stub small { display: block; margin-top: 5px; font: 600 11px/1.2 var(--font-sans), sans-serif; opacity: 0.78; white-space: nowrap; min-height: 13px; }
+.skw-tkt__stub small { display: block; margin-top: 5px; font: 600 11px/1.2 var(--font-sans), sans-serif; color: var(--tk-mut); white-space: nowrap; min-height: 13px; }
 .skw-tkt[aria-pressed='true'] .skw-tkt__stub { transform: translate(3px, 6px) rotate(5deg); }
 .skw-tkt--est .skw-tkt__top, .skw-tkt--est .skw-tkt__stub { border-style: dashed; }
 /* A stamp sits where the sky word would be, so it never covers the bar. */
 .skw-tkt--stamped .skw-tkt__type { visibility: hidden; }
 .skw-tkt__stamp { position: absolute; left: 50%; top: 116px; z-index: 3; font: 900 17px/1 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
-  color: var(--tk-red); border: 2.5px solid var(--tk-red); border-radius: 5px; padding: 4px 6px 2px; background: rgba(255, 250, 240, 0.93); transform: translateX(-50%) rotate(-7deg); }
+  color: var(--tk-stamp); border: 2.5px solid var(--tk-stamp); border-radius: 5px; padding: 4px 6px 2px; background: rgba(255, 250, 240, 0.93); transform: translateX(-50%) rotate(-7deg); }
 .skw-tkt__stamp--deal { background: #fff3c9; }
-/* How you get lift tickets that day: the package's own (solid, yellow) or the promo code (a dashed coupon). */
-.skw-tkt__how { display: block; width: fit-content; margin: 7px auto 0; padding: 3px 6px 2px; border: 1.5px dashed var(--tk-ink); border-radius: 4px;
+/* How you get lift tickets that day: the package's own (solid, on yellow) or the promo code (a dashed red coupon). */
+.skw-tkt__how { display: block; width: fit-content; margin: 7px auto 0; padding: 3px 6px 2px; border: 1.5px dashed var(--tk-stamp); border-radius: 4px; color: var(--tk-stamp); background: #fff3c9;
   font: 800 12px/1 var(--font-ticket), var(--font-sans), sans-serif; font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
-.skw-tkt__how--pkg { border-style: solid; background: var(--tk-ink); color: #ffe9a8; }
-.skw-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; padding: 0 24px 18px; }
-.skw-way { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border-radius: 10px; background: var(--tk-card); color: var(--tk-ink); border: 2.5px solid var(--tk-ink); }
-.skw-way p { margin: 0; font-size: 14.5px; line-height: 1.45; }
-.skw-way b { font-weight: 800; }
-.skw-way__tag { flex: none; margin-top: 1px; padding: 5px 8px 3px; border-radius: 5px; font: 800 15px/1 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
-.skw-way--pkg { background: #ffe9a8; }
-.skw-way--pkg .skw-way__tag { background: var(--tk-ink); color: #ffe9a8; }
-.skw-way--code { border-style: dashed; }
-.skw-way--code .skw-way__tag { border: 1.5px dashed var(--tk-ink); }
-.skw-foot { margin: 0; padding: 0 24px 18px; font-size: 11.5px; line-height: 1.5; color: rgba(244, 239, 228, 0.72); }
+.skw-tkt__how--pkg { border: 1.5px solid var(--tk-ink); background: var(--tk-ink); color: var(--tk-yellow); }
+.skw-narrow { display: none; }
+
+/* Under the rack: the picked day, and how to book it. Package stays first; any other day gets the promo code. */
+.skw-drawer { margin: 0 28px 22px; background: var(--tk-card); color: var(--tk-ink); border: 2.5px solid var(--tk-ink); border-radius: 12px; box-shadow: 4px 4px 0 var(--tk-ink);
+  display: grid; grid-template-columns: minmax(250px, 0.8fr) minmax(0, 2.6fr); }
+.skw-drawer--list { grid-template-columns: minmax(0, 1fr); }
+.skw-day { padding: 22px 24px; min-width: 0; }
+.skw-day b { display: block; font: 900 36px/1 var(--font-ticket), var(--font-sans), sans-serif; text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; }
+.skw-day p { margin: 8px 0 0; font-size: 15.5px; line-height: 1.45; color: var(--tk-ink); }
+.skw-how { min-width: 0; border-left: 2.5px dashed var(--tk-ink); }
+.skw-drawer--list .skw-how { border-left: 0; }
+.skw-stay { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; padding: 20px 24px; }
+.skw-stay + .skw-stay { border-top: 2.5px dashed var(--tk-ink); }
+.skw-stay__what { flex: 999 1 250px; min-width: 0; }
+.skw-stay__what p { margin: 8px 0 0; font-size: 15.5px; line-height: 1.45; color: var(--tk-ink); }
+.skw-stay__what p:first-child { margin-top: 0; }
+.skw-stay__what small { display: block; margin-top: 6px; font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--tk-mut); }
+.skw-tag { display: inline-block; padding: 5px 8px 3px; border-radius: 5px; font: 800 15px/1 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: 0.1em; text-transform: uppercase; }
+.skw-tag--pkg { background: var(--tk-ink); color: var(--tk-yellow); }
+.skw-stay__price { flex: 0 1 auto; display: flex; align-items: center; gap: 22px; }
+.skw-stay__price b { display: block; font: 900 56px/0.95 var(--font-ticket), var(--font-sans), sans-serif; }
+.skw-stay__price small { display: block; font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--tk-mut); }
+.skw-drawer .btn { border: 2.5px solid var(--tk-ink); }
+.skw-drawer .btn.skw-btn--plain { background: var(--tk-card); color: var(--tk-ink); }
+.skw-drawer .btn:hover { background: var(--tk-ink); border-color: var(--tk-ink); color: var(--tk-card); }
+.skw-coupon { flex: none; padding: 12px 16px 9px; border: 2.5px dashed var(--tk-stamp); border-radius: 8px; background: var(--tk-yellow); color: var(--tk-stamp); text-align: center; transform: rotate(-3deg); }
+.skw-coupon b { display: block; font: 900 30px/1 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.skw-coupon small { display: block; margin-top: 3px; font: 800 13px/1 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+.skw-foot { margin: 0; padding: 0 28px 20px; font-size: 12px; line-height: 1.5; color: rgba(244, 239, 228, 0.86); }
 @media (prefers-reduced-motion: reduce) { .skw-tkt, .skw-tkt__stub { transition: none; } }
 
-.skw-book { position: relative; overflow: hidden; margin-top: 14px; background: #fff; color: #14110e; border: 1px solid rgba(20, 17, 14, 0.14); border-radius: 15px; padding: 18px 20px; display: grid; grid-template-columns: 1fr auto; gap: 18px 24px; align-items: center; }
-.skw-book h3 { margin: 0; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: clamp(1.5rem, 3vw, 1.9rem); line-height: 1.1; }
-.skw-book p { margin: 6px 0 0; font-size: 14px; color: rgba(20, 17, 14, 0.75); }
-.skw-left { font-size: 12px; font-weight: 700; color: #2c5f3f; text-transform: uppercase; letter-spacing: 0.1em; }
-.skw-dates { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.skw-dates button { border: 1px solid rgba(20, 17, 14, 0.18); border-radius: 8px; padding: 7px 11px; font: 600 13px/1.2 var(--font-sans), system-ui, sans-serif; background: #fff; color: #14110e; cursor: pointer; text-align: left; }
-.skw-dates button small { display: block; font-size: 11px; font-weight: 400; opacity: 0.75; }
-.skw-dates button[aria-pressed='true'] { background: #2c5f3f; border-color: #2c5f3f; color: #fff; }
-.skw-dates button:focus-visible { outline: 2px solid #2c5f3f; outline-offset: 2px; }
-.skw-mark { vertical-align: -2px; margin-right: 4px; }
-.skw-skiday { color: #2c5f3f !important; font-weight: 600; }
-/* The price column is the ticket stub: a perforation, with a notch punched at each end. */
-.skw-price { text-align: right; position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: center; align-items: flex-end;
-  padding-left: 26px; border-left: 2px dashed rgba(20, 17, 14, 0.22); }
-.skw-price::before, .skw-price::after { content: ''; position: absolute; left: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg, #dfe8ee); border: 1px solid rgba(20, 17, 14, 0.14); }
-.skw-price::before { top: -29px; }
-.skw-price::after { bottom: -29px; }
-.skw-price .lbl { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #2c5f3f; }
-.skw-price b { display: block; font-size: 46px; letter-spacing: -0.04em; line-height: 1.05; }
-.skw-price small { display: block; font-size: 12px; color: rgba(20, 17, 14, 0.7); line-height: 1.45; }
-.skw-price .btn { margin-top: 10px; }
-.skw-fine { margin: 0; padding-top: 12px; border-top: 1px solid rgba(20, 17, 14, 0.1); font-size: 12px; color: rgba(20, 17, 14, 0.62); grid-column: 1 / -1; position: relative; background: #fff; z-index: 1; }
-
-@media (max-width: 960px) {
-  .skw-say { grid-template-columns: minmax(0, 1fr); }
-  .skw-stats { padding-top: 18px; border-top: 1px solid var(--line); }
-  .skw-stat:first-child { padding-left: 0; border-left: 0; }
-}
 @media (max-width: 860px) {
-  .skw-panel { border-radius: 14px; }
-  .skw-say { padding: 20px 16px 20px; }
-  .skw-stats { grid-template-columns: 1fr 1fr; }
-  .skw-stat:nth-child(odd) { padding-left: 0; border-left: 0; }
-  .skw-band__head { padding: 36px 16px 0; }
-  .skw-band__head b { font-size: 26px; }
-  .skw-rail { grid-template-columns: repeat(8, 124px); gap: 14px; padding: 20px 16px 24px; }
-  .skw-ways, .skw-foot { padding-left: 16px; padding-right: 16px; }
-  .skw-way { flex-direction: column; gap: 8px; }
+  .skw-drawer { grid-template-columns: minmax(0, 1fr); }
+  .skw-how { border-left: 0; border-top: 2.5px dashed var(--tk-ink); }
+  .skw-drawer--list .skw-how { border-top: 0; }
+  .skw-day { padding-bottom: 16px; }
 }
-@media (max-width: 760px) {
-  .skw-book { grid-template-columns: 1fr; padding: 16px; }
-  .skw-price { text-align: left; align-items: flex-start; padding: 18px 0 0; border-left: 0; border-top: 2px dashed rgba(20, 17, 14, 0.22); }
-  .skw-price::before, .skw-price::after { top: -11px; bottom: auto; }
-  .skw-price::before { left: -27px; }
-  .skw-price::after { left: auto; right: -27px; }
+/* Phones: all eight tickets at once, four across, so nobody has to swipe to find the week. */
+@media (max-width: 640px) {
+  .skw-band { border-radius: 16px; }
+  .skw-top { padding: 16px 16px 0; }
+  .skw-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; }
+  .skw-stat dt { font-size: 10.5px; letter-spacing: 0.1em; }
+  .skw-stat dd { font-size: 34px; }
+  .skw-band__head { padding: 22px 16px 0; }
+  .skw-band__head b { font-size: 27px; }
+  .skw-rail { --bar: 34px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 9px; padding: 22px 14px; overflow: visible; }
+  .skw-tkt { filter: drop-shadow(3px 3px 0 var(--tk-ink)); }
+  .skw-tkt__top { border-width: 2px; border-radius: 8px 8px 0 0; }
+  .skw-tkt__stub { border-width: 2px; border-top: 0; border-radius: 0 0 8px 8px; padding: 9px 2px 7px; }
+  .skw-tkt__head { padding: 5px 6px 3px; border-bottom-width: 2px; font-size: 12px; letter-spacing: 0.08em; }
+  .skw-tkt__hole { width: 8px; height: 8px; border-width: 2px; }
+  .skw-tkt__main { gap: 4px; height: 58px; padding: 9px 4px 8px; }
+  .skw-tkt__num { font-size: 44px; }
+  .skw-tkt__plot { width: 15px; }
+  .skw-tkt__bar { width: 13px; border-radius: 3px 3px 0 0; }
+  .skw-tkt__plot .skw-mark { width: 17px; height: 17px; margin-bottom: 2px; }
+  .skw-tkt__type, .skw-tkt__stamp { display: none; }
+  .skw-tkt__stub b { font-size: 14.5px; letter-spacing: 0.02em; }
+  .skw-tkt__stub small { margin-top: 4px; font-size: 10.5px; }
+  .skw-tkt__how { margin-top: 5px; padding: 3px 4px 1px; font-size: 10.5px; letter-spacing: 0.05em; }
+  .skw-wide { display: none; }
+  .skw-narrow { display: inline; }
+  .skw-drawer { margin: 0 14px 18px; }
+  .skw-day { padding: 18px 16px 14px; }
+  .skw-day b { font-size: 36px; }
+  .skw-stay { padding: 16px; }
+  .skw-stay__price { width: 100%; flex-wrap: wrap; gap: 12px 18px; }
+  .skw-stay .btn { width: 100%; }
+  .skw-coupon { margin: 2px 0 2px 4px; }
+  .skw-foot { padding: 0 16px 18px; }
 }
 
-/* Compact home-page card (components/SkiHomeCard.tsx) */
-.skw-mini { display: grid; grid-template-columns: auto 1fr auto; gap: 14px 22px; align-items: center; background: #10263b; color: #f2f6f8; border-radius: 16px; padding: 18px 22px; max-width: 1100px; margin: 0 auto; }
-.skw-mini .big { font-family: var(--font-display), Georgia, serif; font-size: 52px; line-height: 1; color: #a5d9f4; }
-.skw-mini small { display: block; font-size: 12px; color: #bccbd7; line-height: 1.4; }
-.skw-mini h3 { margin: 0; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 1.6rem; line-height: 1.1; color: #f2f6f8; }
-.skw-mini p { margin: 4px 0 0; font-size: 14px; color: #dbe5ec; }
-.skw-mini .btn { white-space: nowrap; }
-@media (max-width: 700px) { .skw-mini { grid-template-columns: 1fr; } }
+/* Home-page banner (components/SkiHomeCard.tsx): the same blue band, smaller: the headline and the package in
+   a line, and the next four days as small tickets (the size the phone rack uses). */
+.skw-home { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 22px 44px; align-items: center; padding: 28px 32px 30px;
+  background: var(--tk-blue); border: 3px solid var(--tk-ink); border-radius: 18px; color: var(--tk-paper); }
+.skw-home__kicker { margin: 0 0 10px; font: 800 15px/1 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tk-yellow); }
+.skw-home .skw-title { font-size: clamp(2.7rem, 4.6vw, 3.6rem); }
+.skw-home .skw-line b { font-weight: 700; color: var(--tk-yellow); }
+.skw-home .btn { margin-top: 18px; border: 2.5px solid var(--tk-ink); }
+.skw-rail--mini { grid-template-columns: repeat(4, 84px); gap: 12px; padding: 6px 4px 4px; overflow: visible; }
+.skw-rail--mini .skw-tkt { cursor: default; }
+.skw-rail--mini .skw-tkt:hover { transform: rotate(var(--tilt, 0deg)); }
+.skw-rail--mini { --bar: 34px; }
+.skw-rail--mini .skw-tkt { filter: drop-shadow(3px 3px 0 var(--tk-ink)); }
+.skw-rail--mini .skw-tkt__top { border-width: 2px; border-radius: 8px 8px 0 0; }
+.skw-rail--mini .skw-tkt__stub { border-width: 2px; border-top: 0; border-radius: 0 0 8px 8px; padding: 9px 2px 7px; }
+.skw-rail--mini .skw-tkt__head { padding: 5px 6px 3px; border-bottom-width: 2px; font-size: 12px; letter-spacing: 0.08em; }
+.skw-rail--mini .skw-tkt__hole { width: 8px; height: 8px; border-width: 2px; }
+.skw-rail--mini .skw-tkt__main { gap: 4px; height: 58px; padding: 9px 4px 8px; }
+.skw-rail--mini .skw-tkt__num { font-size: 44px; }
+.skw-rail--mini .skw-tkt__plot { width: 15px; }
+.skw-rail--mini .skw-tkt__bar { width: 13px; border-radius: 3px 3px 0 0; }
+.skw-rail--mini .skw-tkt__plot .skw-mark { width: 17px; height: 17px; margin-bottom: 2px; }
+.skw-rail--mini .skw-tkt__type, .skw-rail--mini .skw-tkt__stamp { display: none; }
+.skw-rail--mini .skw-tkt__stub b { font-size: 14.5px; letter-spacing: 0.02em; }
+.skw-rail--mini .skw-tkt__stub small { margin-top: 4px; font-size: 10.5px; }
+.skw-rail--mini .skw-tkt__how { margin-top: 5px; padding: 3px 4px 1px; font-size: 10.5px; letter-spacing: 0.05em; }
+.skw-rail--mini .skw-wide { display: none; }
+.skw-rail--mini .skw-narrow { display: inline; }
+
+/* Stay-page strip (components/SkiStayStrip.tsx): one long cream ticket with a coupon on it. */
+.skw-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; padding: 20px 26px; background: var(--tk-card); color: var(--tk-ink);
+  border: 2.5px solid var(--tk-ink); border-radius: 12px; box-shadow: 4px 4px 0 var(--tk-ink); }
+.skw-strip p { flex: 999 1 320px; min-width: 0; margin: 0; font-size: 16px; line-height: 1.5; color: var(--tk-ink); }
+.skw-strip .btn { border: 2.5px solid var(--tk-ink); }
+.skw-strip .btn:hover { background: var(--tk-ink); border-color: var(--tk-ink); color: var(--tk-card); }
+@media (max-width: 760px) {
+  .skw-home { grid-template-columns: minmax(0, 1fr); padding: 20px 16px 22px; border-radius: 16px; }
+  .skw-rail--mini { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; padding: 0; }
+  .skw-home .btn, .skw-strip .btn { width: 100%; }
+  .skw-strip { padding: 18px 16px; }
+}
 
 /* Deal banner (components/SkiBanner.tsx): navy strip, fixed under the header or along the bottom. */
 .ski-bar { position: fixed; left: 0; right: 0; z-index: 55; display: flex; align-items: center; gap: 10px 16px;

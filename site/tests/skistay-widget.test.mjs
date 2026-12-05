@@ -35,9 +35,9 @@ test('widget: today uses the measured snow; after the lifts close it looks to to
   const dry = todayView(days, { depth: 36, lastNight: 0 }, 9);
   assert.equal(dry.mood, 'sunny');
   assert.equal(dry.headline, 'Sunshine and corduroy.');
-  assert.equal(dry.line, 'Blue sky, fresh groomers, goggle tans. Patio after.');
+  assert.equal(dry.line, 'Blue sky, fresh groomers, goggle tans. Sunscreen up.');
   const partly = todayView([nws('2026-12-05', null, 0, 60, 10, 25), days[1]], { depth: 36, lastNight: 0 }, 9);
-  assert.equal(partly.line, 'Sun on fresh groomers, goggle tans. Patio after.'); // no blue-sky promise under part cloud
+  assert.equal(partly.line, 'Sun on fresh groomers, goggle tans. Sunscreen up.'); // no blue-sky promise under part cloud
 
   const pm = todayView(days, { depth: 36, lastNight: 0 }, 17);
   assert.equal(pm.when, 'tomorrow');

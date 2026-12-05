@@ -1,14 +1,16 @@
-import { skiLive } from '@/lib/skistay/live';
+import { skiLive, skiWeatherOnly } from '@/lib/skistay/live';
 import { SkiWidget } from './SkiWidget';
 
-// Live Ski & Stay offers on /stay/packages, in the Ski & Stay widget (weather, then the deal with an all-in
-// price per date). Shows nothing when there's no live offer, the database isn't set up, or anything goes
-// wrong: the rest of the page never depends on it. The all-in price is BookingCenter's live room total with
+// The Ski & Stay widget on /stay/packages, front and center under the hero (management, Dec 5): the week as
+// lift tickets, each saying how to get lift tickets that day (a live package's all-in price, or the promo
+// code). With no live package, or before the ski tables exist, the rack still shows with the promo code on
+// every day. Shows nothing when the forecast doesn't answer or anything goes wrong: the rest of the page
+// never depends on it. The all-in price is BookingCenter's live room total with
 // tax plus the lift tickets; where BookingCenter doesn't answer, the card states the parts and no total.
 
 export async function SkiStayOffers() {
   try {
-    const data = await skiLive();
+    const data = (await skiLive().catch(() => null)) ?? (await skiWeatherOnly());
     if (!data) return null;
     return (
       <section className="section section--frost" id="ski-deal" aria-labelledby="ski-deal-h">

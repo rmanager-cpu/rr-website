@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SkiStayStrip } from '@/components/SkiStayStrip';
 import { Lines } from '@/components/fl/Lines';
 import { homePhotos, photos } from '@/content/photos';
 import { business, hours, lodging } from '@/content/site';
@@ -70,6 +71,9 @@ export default function StayPage() {
           </div>
         </div>
       </section>
+
+      {/* Lift ticket deals: the package when one is live, the promo code every other day; leads to the rack on Packages */}
+      <SkiStayStrip />
 
       <section className="section section--snow sty-intro" aria-labelledby="lodge-h">
         <div className="container">

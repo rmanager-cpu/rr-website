@@ -52,7 +52,7 @@ export default async function Home() {
       <TurkeyBand />
       {/* Thursday Night Carve (content/prime-rib.ts): around each Thursday it runs */}
       <PrimeRibBand />
-      {/* Ski & Stay deal card: only while a deal is live and management has it on (/admin/ski) */}
+      {/* Ski & Stay banner (headline, the package, four lift tickets): only while a package is live and management has it on (/admin/ski) */}
       <SkiHomeCard />
 
       {/* 2. Coming up: the next big events staff picked in the editor, then the river cam */}

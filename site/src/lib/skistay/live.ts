@@ -14,7 +14,8 @@ import { dayTickets, skiDayLook, todayView, type DayLook, type DayTicket, type T
 // weather (last night's snow and the snowpack measured at the SNOTEL station; sky, snowfall and wind from the
 // NWS forecast for the upper mountain), a lift ticket for each of the next eight days (the NWS forecast; a day
 // it doesn't reach yet falls back to our estimate from NOAA's GFS model, marked as one), and a look at each
-// stay's first ski day. Null when there's no live offer.
+// stay's first ski day. skiLive() is null when there's no live offer; skiWeatherOnly() then gives the same
+// rack with no package on it, so every ticket carries the promo code.
 
 export type Quote = {
   roomCode: string;
@@ -88,19 +89,33 @@ export async function skiLive(opts: { weather?: boolean } = {}): Promise<SkiLive
     };
   }));
 
-  const now = new Date();
-  const [forecast, snow] = await Promise.all([
-    opts.weather === false ? null : skiForecast(today, 9, { nowMs: now.getTime() }).catch(() => null),
-    snowReport(now.getTime()).catch(() => ({ depth: null, lastNight: null })),
-  ]);
-  if (forecast) {
-    const byDate = new Map(forecast.days.map((d) => [d.date, d]));
+  const w = await weatherNow(today, opts.weather !== false);
+  if (w.forecast) {
+    const byDate = new Map(w.forecast.days.map((d) => [d.date, d]));
     for (const o of offers) for (const d of o.dates) d.look = skiDayLook(byDate.get(addDays(d.arrival, 1)));
   }
+  return { offers, today: w.view, days: w.days, snow: w.snow, display };
+}
+
+/** Today's headline, the eight tickets and the measured snow. Never throws: what doesn't answer comes back empty. */
+async function weatherNow(today: string, withForecast: boolean) {
+  const now = new Date();
+  const [forecast, snow] = await Promise.all([
+    withForecast ? skiForecast(today, 9, { nowMs: now.getTime() }).catch(() => null) : null,
+    snowReport(now.getTime()).catch(() => ({ depth: null, lastNight: null })),
+  ]);
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', hour: '2-digit' }).format(now));
   const view = forecast ? todayView(forecast.days, { depth: snow.depth?.inches ?? null, lastNight: snow.lastNight }, hour) : null;
   // Eight tickets, starting with the day the headline is about (tomorrow, once the lifts have closed).
   const first = view?.when === 'tomorrow' ? 1 : 0;
-  const days = forecast ? dayTickets(forecast.days.slice(first, first + 8), snow.lastNight, today) : [];
-  return { offers, today: view, days, snow: snow.depth, display };
+  const days: DayTicket[] = forecast ? dayTickets(forecast.days.slice(first, first + 8), snow.lastNight, today) : [];
+  return { forecast, view, days, snow: snow.depth };
+}
+
+/** The rack with no package on it (no live offer, or the ski tables aren't set up): the weather, and the promo
+ *  code on every ticket. Null when the forecast doesn't answer, so the page shows nothing rather than half a rack. */
+export async function skiWeatherOnly(): Promise<SkiLive | null> {
+  const w = await weatherNow(todayInTahoe(), true);
+  if (!w.days.length) return null;
+  return { offers: [], today: w.view, days: w.days, snow: w.snow, display: DEFAULT_DISPLAY };
 }

@@ -1,231 +1,160 @@
 'use client';
 
 import { useState } from 'react';
-import { Big_Shoulders_Display } from 'next/font/google';
-import type { LiveOffer, SkiLive } from '@/lib/skistay/live';
+import type { LiveDate, LiveOffer, SkiLive } from '@/lib/skistay/live';
 import { inches, type DayTicket, type Mood } from '@/lib/skistay/widget';
+import { MON, TicketFace, W, ticketClass, ticketFont, wd, ymd } from './SkiTicket';
 import './ski-widget.css';
 
-// The Ski & Stay widget on /stay/packages: the day's headline with last night's snow, today's sky and
-// snowfall, the wind and the snowpack; then eight days as tear-off lift tickets (each with its snow as a
-// bar, the high and the wind; Ski & Stay days are stamped and pick that stay); then the deal with an all-in
-// price for each arrival date.
+// The Ski & Stay widget on /stay/packages: the tickets are the page (management, Dec 5). One blue band in the
+// look of a lift-ticket rack: the day's headline and three measured numbers, then a tear-off lift ticket for
+// each of the next eight days (its new snow as a bar, the high, the wind). Tap a ticket and the panel under
+// the rack says how to book that day.
 //
-// Two ways to get lift tickets, kept visibly apart (management, Dec 4): the PACKAGE (stamped days: one set
-// price for the room and real tickets handed over at check-in) and the PROMO CODE (every other day: guests buy
-// their own tickets online with our Palisades code). Every ticket says which one it is. The code itself is
-// never printed here. Data comes from lib/skistay/live.ts at render; this part only switches dates.
-// The weather is never bad here: see lib/skistay/widget.ts for the moods and their words. The tickets borrow
-// the look of the "Lift Ticket" site concept (management, Dec 4), so they bring their own poster typeface.
+// Every day is a deal, and each ticket says which kind (management, Dec 4 and 5): the PACKAGE (stamped days:
+// one set price for the room and real lift tickets handed over at check-in) or the PROMO CODE (every other
+// day: guests book any room and buy their own tickets online with our Palisades code). The code itself is
+// never printed here. Data comes from lib/skistay/live.ts at render; this part only switches days. The ticket
+// itself is components/SkiTicket.tsx, shared with the home-page banner.
+// The weather is never bad here: see lib/skistay/widget.ts for the moods and their words.
 
-const ticketFont = Big_Shoulders_Display({ subsets: ['latin'], weight: ['800', '900'], display: 'swap', variable: '--font-ticket' });
-
-const W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const ymd = (d: string) => d.split('-').map(Number);
-const wd = (d: string) => { const [y, m, dd] = ymd(d); return new Date(Date.UTC(y, m - 1, dd)).getUTCDay(); };
 const addDays = (d: string, n: number) => { const [y, m, dd] = ymd(d); return new Date(Date.UTC(y, m - 1, dd + n)).toISOString().slice(0, 10); };
 const range = (a: string, b: string) => {
   const [, m1, d1] = ymd(a), [, m2, d2] = ymd(b);
   return m1 === m2 ? `${MON[m1 - 1]} ${d1}–${d2}` : `${MON[m1 - 1]} ${d1}–${MON[m2 - 1]} ${d2}`;
 };
 const usd = (c: number) => `$${(c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
-/** What the forecast says about a stay's ski day, in a few words. */
-const SKI_DAY: Record<Mood, string> = {
-  bluebird: 'bluebird in the forecast',
-  powder: 'fresh snow in the forecast',
-  sunny: 'sunshine in the forecast',
-  cruiser: 'an easy cruiser in the forecast',
-};
 
-/** A small mark for a coming ski day (on the date buttons and the dry-day tickets). */
-function MoodMark({ mood }: { mood: Mood }) {
-  return (
-    <svg className="skw-mark" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-      {mood === 'powder' ? (
-        <g stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M8 1.5v13M2.4 4.8l11.2 6.4M13.6 4.8L2.4 11.2" /></g>
-      ) : mood === 'cruiser' ? (
-        <path d="M1 13 L6 5 L8.5 9 L10.5 6.5 L15 13Z" fill="currentColor" />
-      ) : (
-        <g stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-          <circle cx="8" cy="8" r="3.2" fill="currentColor" stroke="none" />
-          <path d="M8 1v1.8M8 13.2V15M1 8h1.8M13.2 8H15M3 3l1.3 1.3M11.7 11.7L13 13M13 3l-1.3 1.3M4.3 11.7L3 13" />
-        </g>
-      )}
-    </svg>
-  );
+/** A dry day in a sentence, for the panel under the rack. */
+const DRY_DAY: Record<Mood, string> = { bluebird: 'Blue sky on fresh snow.', powder: 'Fresh snow.', sunny: 'Sunshine on fresh groomers.', cruiser: 'Soft light and easy turns.' };
+type Stay = { o: LiveOffer; d: LiveDate };
+
+/** The picked day in a sentence: its snow or its sky, then the high and the top gust. */
+function dayLine(t: DayTicket): string {
+  const snow = t.total > 0 ? `${t.est ? 'About ' : ''}${t.total}″ of new snow${t.mood === 'bluebird' ? ' under a blue sky' : ''}.` : DRY_DAY[t.mood];
+  const facts = [t.hiF !== null ? `High ${t.hiF}°` : null, t.gust !== null ? `gusts ${t.gust}` : null].filter(Boolean).join(', ');
+  return [snow, facts ? `${facts}.` : null, t.est ? 'Our estimate, this far out.' : null].filter(Boolean).join(' ');
 }
 
-/** What a dry day's ticket says where a snowy one gives its inches. */
-const MOOD_WORD: Record<Mood, string> = { bluebird: 'Bluebird', powder: 'Powder', sunny: 'Sunshine', cruiser: 'Cruiser' };
-type Pick = { offer: number; date: number };
-
-function Tickets({ days, deals, stay, onPick }: { days: DayTicket[]; deals: Map<string, Pick>; stay: Set<string>; onPick: (to: Pick) => void }) {
-  const full = 12; // inches for a full bar; deeper days just fill it
-  /** The bar's two parts in pixels: night-before snow under the ski day's, the whole capped at a full bar. */
-  const bar = (t: DayTicket) => {
-    const h = Math.max(7, Math.round(Math.min(1, t.total / full) * 60));
-    const n = Math.round(h * ((t.night ?? 0) / t.total));
-    return { n, d: h - n };
-  };
+/** A package stay: what it is, its all-in price, and the button that books it. */
+function StayRow({ o, d }: Stay) {
+  const q = d.quote;
+  const people = o.guestsPerRoom === 2 ? 'two' : 'one';
+  const tickets = `${o.ticketsPerUnit} ticket${o.ticketsPerUnit > 1 ? 's' : ''} × ${usd(o.ticketPriceCents)}`;
+  const stay = range(d.arrival, d.checkOut);
   return (
-    <div className="skw-band">
-      <p className="skw-band__head">
-        <b>{days.length === 8 ? 'Eight days, eight lift tickets.' : 'The days ahead.'}</b>
-        {deals.size > 0 && <span>The stamped ones are Ski &amp; Stay package days. Tear one off.</span>}
-      </p>
-      <div className="skw-rail" role="group" aria-label="Snow and weather, day by day">
-        {days.map((t) => {
-          const [, m, dd] = ymd(t.date);
-          const to = deals.get(t.date);
-          const facts = [t.hiF !== null ? `${t.hiF}°` : null, t.gust !== null ? `gusts ${t.gust}` : null, t.est ? 'estimate' : null].filter(Boolean).join(' · ');
-          const stamp = to ? 'Ski & Stay' : t.stamp;
-          const cls = `skw-tkt skw-tkt--${t.mood}${t.est ? ' skw-tkt--est' : ''}${to ? ' skw-tkt--deal' : ''}${stamp ? ' skw-tkt--stamped' : ''}`;
-          const b = t.total > 0 ? bar(t) : null;
-          const body = (
-            <>
-              <span className="skw-tkt__top">
-                <span className="skw-tkt__head"><span>{W[wd(t.date)]}</span><i className="skw-tkt__hole" /><span>{MON[m - 1]}</span></span>
-                <span className="skw-tkt__main">
-                  <span className="skw-tkt__num">{dd}</span>
-                  <span className="skw-tkt__plot" aria-hidden="true">
-                    {b
-                      ? <span className="skw-tkt__bar"><span className="d" style={{ height: b.d }} /><span className="n" style={{ height: b.n }} /></span>
-                      : <MoodMark mood={t.mood} />}
-                  </span>
-                </span>
-                <span className="skw-tkt__type">{t.sky ?? ' '}</span>
-              </span>
-              <span className="skw-tkt__stub">
-                <b>{t.total > 0 ? `${t.est ? '~' : ''}${t.total}″ new` : MOOD_WORD[t.mood]}</b>
-                <small>{facts || ' '}</small>
-                <em className={to ? 'skw-tkt__how skw-tkt__how--pkg' : 'skw-tkt__how'}>{to ? 'Tickets included' : 'Promo code'}</em>
-              </span>
-              {stamp && <span className={`skw-tkt__stamp${to ? ' skw-tkt__stamp--deal' : ''}`}>{stamp}</span>}
-            </>
-          );
-          return to
-            ? <button key={t.date} type="button" className={cls} aria-pressed={stay.has(t.date)} onClick={() => onPick(to)}>{body}</button>
-            : <div key={t.date} className={cls}>{body}</div>;
-        })}
+    <div className="skw-stay">
+      <div className="skw-stay__what">
+        <span className="skw-tag skw-tag--pkg">Ski &amp; Stay · tickets included</span>
+        <p><b>{o.title}.</b> {o.blurb ?? `${o.roomLabel} for ${people}. Your lift tickets are real ones, waiting at the front desk.`}</p>
+        <small>Stay {stay}{o.left <= 2 ? ` · ${o.left} left` : ''} · {o.guestsPerRoom === 2 ? 'Maximum two overnight guests per room.' : 'For one guest.'}</small>
       </div>
-      <div className="skw-ways">
-        {deals.size > 0 && (
-          <div className="skw-way skw-way--pkg">
-            <span className="skw-way__tag">Tickets included</span>
-            <p><b>The Ski &amp; Stay package.</b> Stamped days. One price covers the room and your lift tickets: real tickets, in your hand at check-in.</p>
+      <div className="skw-stay__price">
+        {q ? (
+          <div>
+            <b>{usd(q.allInCents)}</b>
+            <small>all in: room {usd(q.roomCents)} with tax + {tickets}</small>
+            {q.depositCents !== null && <small>{usd(q.depositCents)} deposit to book</small>}
           </div>
+        ) : (
+          <div><small>Room at our regular rate + {tickets}</small></div>
         )}
-        <div className="skw-way skw-way--code">
-          <span className="skw-way__tag">Promo code</span>
-          <p><b>Every other day.</b> Book any room and ask us for our Palisades Tahoe promo code. You buy your own lift tickets online, at a discount.</p>
-        </div>
+        <a className="btn" href={d.href}>Book {stay}</a>
       </div>
-      <p className="skw-foot">
-        Each ticket: new snow from 6 PM the night before (dark) through the ski day (light), the day&apos;s high and the top gust, from the National
-        Weather Service forecast for the upper mountain{days.some((d) => d.est) ? '; a ticket marked "estimate" is ours, from NOAA’s GFS model at 10 inches of snow per inch of water' : ''}.
-        Last night&apos;s snow and the snowpack are measured at the USDA&apos;s Squaw Valley G.C. SNOTEL station. We aren&apos;t God and can&apos;t promise weather.
-      </p>
     </div>
   );
 }
 
-function Book({ o, sel, onPick }: { o: LiveOffer; sel: number | null; onPick: (i: number) => void }) {
-  const i = sel ?? 0;
-  const d = o.dates[i];
-  const q = d.quote;
-  const people = o.guestsPerRoom === 2 ? 'two' : 'one';
-  const ski = W[wd(addDays(d.arrival, 1))];
-  const tickets = `${o.ticketsPerUnit} ticket${o.ticketsPerUnit > 1 ? 's' : ''} × ${usd(o.ticketPriceCents)}`;
+/** Any other day: the promo code, as a coupon. The code itself is never printed. */
+function CodeRow() {
   return (
-    <div className="skw-book">
-      <div>
-        {o.left <= 2 && <span className="skw-left">{o.left} left</span>}
-        <h3>{o.title}</h3>
-        <p>{o.blurb ?? `${o.roomLabel} for ${people}, ${o.nights} nights, plus ${o.ticketsPerUnit} Palisades Tahoe lift ticket${o.ticketsPerUnit > 1 ? 's' : ''} waiting at the front desk.`}</p>
-        {o.dates.length > 1 && (
-          <div className="skw-dates" role="group" aria-label="Arrival dates">
-            {o.dates.map((x, k) => (
-              <button key={x.arrival} type="button" aria-pressed={k === i} onClick={() => onPick(k)}>
-                {range(x.arrival, x.checkOut)}
-                <small>{x.look && <MoodMark mood={x.look.mood} />}ski {W[wd(addDays(x.arrival, 1))]}{x.quote ? ` · ${usd(x.quote.allInCents)}` : ''}</small>
-              </button>
-            ))}
-          </div>
-        )}
-        {d.look && <p className="skw-skiday"><MoodMark mood={d.look.mood} />{ski}, your ski day: {SKI_DAY[d.look.mood]}.</p>}
+    <div className="skw-stay">
+      <div className="skw-coupon"><b>Promo code</b><small>Lift tickets for less</small></div>
+      <div className="skw-stay__what">
+        <p><b>Lift tickets cost less with our Palisades Tahoe promo code.</b> Book any room for this day and ask us for the code. You buy your own lift tickets online, at a discount.</p>
       </div>
-      <div className="skw-price">
-        {q ? (
-          <>
-            <span className="lbl">Package price, all in</span>
-            <b>{usd(q.allInCents)}</b>
-            <small>Room {usd(q.roomCents)} with tax + {tickets}</small>
-            <small>Live price from our booking system{q.depositCents !== null ? ` · ${usd(q.depositCents)} deposit to book` : ''}</small>
-          </>
-        ) : (
-          <small>Room at our regular rate + {tickets}</small>
-        )}
-        <a className="btn" href={d.href}>Book {range(d.arrival, d.checkOut)}</a>
-      </div>
-      <p className="skw-fine">
-        The booking page opens with this package already picked. Your lift tickets are real ones, waiting at the front desk: no promo code needed. {o.guestsPerRoom === 2 ? 'Maximum two overnight guests per room.' : 'For one guest.'} Ski days are the days between check-in and check-out.
-      </p>
+      <div className="skw-stay__price"><a className="btn skw-btn--plain" href="/stay/packages#book">Book a room</a></div>
     </div>
   );
 }
 
 export function SkiWidget({ data }: { data: SkiLive }) {
-  const [sel, setSel] = useState<Pick>({ offer: 0, date: 0 });
+  const [sel, setSel] = useState<string | null>(null);
   const t = data.today;
-  // Every ski day a live deal covers (the days between check-in and check-out), and the stay it belongs to.
-  const deals = new Map<string, Pick>();
-  data.offers.forEach((o, offer) => o.dates.forEach((d, date) => {
-    for (let k = 1; k < o.nights; k++) { const day = addDays(d.arrival, k); if (!deals.has(day)) deals.set(day, { offer, date }); }
-  }));
-  const picked = data.offers[sel.offer]?.dates[sel.date];
-  const stay = new Set(picked ? Array.from({ length: data.offers[sel.offer].nights - 1 }, (_, k) => addDays(picked.arrival, k + 1)) : []);
-  const day = t?.when === 'tomorrow' ? 'Tomorrow' : 'Today';
+  // Every ski day a live package covers (the days between check-in and check-out), and the stays that cover it.
+  const deals = new Map<string, Stay[]>();
+  const skiDays = (o: LiveOffer, d: LiveDate) => Array.from({ length: Math.max(0, o.nights - 1) }, (_, k) => addDays(d.arrival, k + 1));
+  for (const o of data.offers) for (const d of o.dates) for (const day of skiDays(o, d)) deals.set(day, [...(deals.get(day) ?? []), { o, d }]);
+  // Stays no ticket on the rack reaches (further out, or the forecast is down): listed so they can still be booked.
+  const shown = new Set(data.days.map((x) => x.date));
+  const later: Stay[] = data.offers.flatMap((o) => o.dates.filter((d) => !skiDays(o, d).some((x) => shown.has(x))).map((d) => ({ o, d })));
+  // The rack opens on the first package day, else on the first ticket.
+  const day = data.days.find((x) => x.date === sel) ?? data.days.find((x) => deals.has(x.date)) ?? data.days[0];
+  const stays = day ? deals.get(day.date) ?? [] : [];
 
   return (
     <div className={`skw ${ticketFont.variable}`}>
-      {t && (
-        <div className={`skw-panel skw-panel--${t.mood}`}>
-          <div className="skw-say">
+      <div className="skw-band">
+        <div className="skw-admit" aria-hidden="true">{'Admit one · '.repeat(14)}</div>
+        {t && (
+          <div className="skw-top">
             <div className="skw-hello">
               <h3 className="skw-title">{t.headline}</h3>
-              <p className="skw-line">{t.line}</p>
-              {t.tonight !== null && <p className="skw-tonight">Tonight: about {t.tonight}″ on the way.</p>}
+              <p className="skw-line">{t.line}{t.tonight !== null && <b className="skw-tonight"> Tonight: about {t.tonight}″ on the way.</b>}</p>
             </div>
-            <div className="skw-stats">
-              <div className="skw-stat">
-                <small>Last night</small>
-                <b>{inches(t.lastNight)}</b>
-                <small>new snow, measured</small>
+            <dl className="skw-stats">
+              {/* A number we don't have is left off, never shown as a dash. */}
+              {t.lastNight !== null && <div className="skw-stat"><dt>Last night</dt><dd>{inches(t.lastNight)}</dd></div>}
+              {t.depth !== null && <div className="skw-stat"><dt>On the ground</dt><dd>{inches(t.depth)}</dd></div>}
+              {t.gust !== null && <div className="skw-stat"><dt>Top gust{t.when === 'tomorrow' ? ', tomorrow' : ''}</dt><dd>{t.gust} mph</dd></div>}
+            </dl>
+          </div>
+        )}
+        {day && (
+          <>
+            <p className="skw-band__head">
+              <b>Every day’s a deal.</b>
+              <span>
+                {deals.size > 0
+                  ? 'Stamped days come with lift tickets. Every other day, our promo code takes money off yours.'
+                  : 'Our Palisades Tahoe promo code takes money off your lift tickets, any day.'} Tap a ticket.
+              </span>
+            </p>
+            <div className="skw-rail" role="group" aria-label="Snow and weather, day by day">
+              {data.days.map((x) => (
+                <button key={x.date} type="button" className={ticketClass(x, deals.has(x.date))} aria-pressed={x.date === day.date} onClick={() => setSel(x.date)}>
+                  <TicketFace x={x} deal={deals.has(x.date)} />
+                </button>
+              ))}
+            </div>
+            <div className="skw-drawer" aria-live="polite">
+              <div className="skw-day">
+                <b>{W[wd(day.date)]} · {MON[ymd(day.date)[1] - 1]} {ymd(day.date)[2]}</b>
+                <p>{dayLine(day)}</p>
               </div>
-              <div className="skw-stat">
-                <small>{day}</small>
-                <b>{t.sky ?? '—'}</b>
-                <small>{[t.snow === null ? null : `${inches(t.snow)} of new snow`, t.hiF === null ? null : `high ${t.hiF}°`].filter(Boolean).join(' · ') || 'forecast'}</small>
+              <div className="skw-how">
+                {stays.length > 0 ? stays.map((s) => <StayRow key={`${s.o.id}-${s.d.arrival}`} {...s} />) : <CodeRow />}
               </div>
-              <div className="skw-stat">
-                <small>Wind</small>
-                <b>{t.gust === null ? '—' : `${t.gust} mph`}</b>
-                <small>top gust up high{t.gustLodge !== null ? ` · ${t.gustLodge} at the lodge` : ''}</small>
-              </div>
-              <div className="skw-stat">
-                <small>Snowpack</small>
-                <b>{inches(t.depth)}</b>
-                <small>on the ground at 8,010 ft</small>
-              </div>
+            </div>
+          </>
+        )}
+        {later.length > 0 && (
+          <div className="skw-drawer skw-drawer--list">
+            <div className="skw-how">
+              {later.map((s) => <StayRow key={`${s.o.id}-${s.d.arrival}`} {...s} />)}
             </div>
           </div>
-          {data.days.length > 0 && <Tickets days={data.days} deals={deals} stay={stay} onPick={setSel} />}
-        </div>
-      )}
-      {data.offers.map((x, k) => (
-        <Book key={x.id} o={x} sel={sel.offer === k ? sel.date : null} onPick={(date) => setSel({ offer: k, date })} />
-      ))}
+        )}
+        <p className="skw-foot">
+          {day && <>
+            Each ticket: new snow from 6 PM the night before (dark) through the ski day (light), the day&apos;s high and the top gust, from the National
+            Weather Service forecast for the upper mountain{data.days.some((d) => d.est) ? '; a ticket marked "estimate" is ours, from NOAA’s GFS model at 10 inches of snow per inch of water' : ''}.
+            Last night&apos;s snow and the snow on the ground are measured at the USDA&apos;s Squaw Valley G.C. SNOTEL station, at 8,010 ft.{' '}
+          </>}
+          {data.offers.length > 0 && <>Package ski days are the days between check-in and check-out. </>}
+          We aren&apos;t God and can&apos;t promise weather.
+        </p>
+      </div>
     </div>
   );
 }

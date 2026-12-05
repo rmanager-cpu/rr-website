@@ -2,11 +2,12 @@ import type { ForecastDay } from './forecast';
 import type { DayWeather } from './weather';
 
 // What the Ski & Stay widget shows: last night's snow, today (sky and snowfall), wind, the snowpack, a mood
-// that picks the illustration and the headline, and a lift ticket for each of the next eight days: its new
+// that picks the headline, and a lift ticket for each of the next eight days: its new
 // snow as a bar, the high and the wind. Pure: tests import it directly.
 //
 // The weather is never bad (management, Dec 4): snow is powder, a dry week is sunshine and groomers, and a
-// gray day is an easy cruiser. The numbers stay exactly what the station measured and the NWS forecasts;
+// gray day is an easy cruiser. No patio in winter copy: it's closed for the season (management, Dec 5).
+// The numbers stay exactly what the station measured and the NWS forecasts;
 // only the framing is cheerful. Once the lifts close (4 PM) the widget looks ahead to tomorrow.
 
 export type Mood = 'bluebird' | 'powder' | 'sunny' | 'cruiser';
@@ -71,7 +72,7 @@ function words(when: 'today' | 'tomorrow', look: DayLook, fresh: number, measure
       case 'powder':
         if (fresh < POWDER.freshIn) return { headline: 'It’s dumping.', line: `About ${whole(snow)}″ falling today. Free refills on every run.` };
         return { headline: 'Powder day.', line: snow >= 1 ? `${n} overnight and still falling. Bring a snorkel.` : `${n} of fresh snow overnight. Bring a snorkel.` };
-      case 'sunny': return { headline: 'Sunshine and corduroy.', line: look.sky === 'Sunny' ? 'Blue sky, fresh groomers, goggle tans. Patio after.' : 'Sun on fresh groomers, goggle tans. Patio after.' };
+      case 'sunny': return { headline: 'Sunshine and corduroy.', line: look.sky === 'Sunny' ? 'Blue sky, fresh groomers, goggle tans. Sunscreen up.' : 'Sun on fresh groomers, goggle tans. Sunscreen up.' };
       default: return snow > 0
         ? { headline: 'Fresh flakes.', line: 'A little new snow on top today. Soft turns all day.' }
         : { headline: 'Cruiser day.', line: 'Soft light, easy turns, a long lunch by the fire.' };
@@ -82,7 +83,7 @@ function words(when: 'today' | 'tomorrow', look: DayLook, fresh: number, measure
     case 'powder':
       if (fresh < POWDER.freshIn) return { headline: 'Snow tomorrow.', line: `About ${whole(snow)}″ on the way during the day. Free refills on every run.` };
       return { headline: 'Powder tomorrow.', line: `About ${whole(fresh)}″ on the way tonight. Wax up.` };
-    case 'sunny': return { headline: 'Sunshine tomorrow.', line: look.sky === 'Sunny' ? 'Blue sky and fresh groomers in the morning. Patio after.' : 'Sun on fresh groomers in the morning. Patio after.' };
+    case 'sunny': return { headline: 'Sunshine tomorrow.', line: look.sky === 'Sunny' ? 'Blue sky and fresh groomers in the morning. Pack the sunscreen.' : 'Sun on fresh groomers in the morning. Pack the sunscreen.' };
     default: return snow > 0
       ? { headline: 'Fresh flakes tomorrow.', line: 'A little new snow on top. Soft turns all day.' }
       : { headline: 'Cruiser day tomorrow.', line: 'Soft light, easy turns, a long lunch by the fire.' };
