@@ -485,12 +485,6 @@
   color: #f0a58a;
   font-size: 14px;
 }
-.hw-hp {
-  position: absolute;
-  left: -9999px;
-  width: 1px;
-  height: 1px;
-}
 .hw-cta {
   align-self: flex-start;
   display: inline-block;

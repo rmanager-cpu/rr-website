@@ -73,7 +73,7 @@ export interface Submission {
   text: string;
   name?: string;
   contact?: string;
-  /** Why this might be a bot (the hidden box was filled). It's still saved and sent, just labelled. */
+  /** Only on older submissions, from when the form had a hidden box (removed 2026-12-05). */
   maybeBot?: string;
 }
 

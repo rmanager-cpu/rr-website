@@ -18,7 +18,6 @@ export type VenioLeadForm = {
   date: string;
   guests: string;
   message: string;
-  maybeBot: string | null;
 };
 
 export const venioLeadsReady = () => (process.env.WEBSITE_LEADS_SECRET ?? '').trim().length >= 24;

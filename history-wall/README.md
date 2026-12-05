@@ -136,9 +136,10 @@ outlines have been edited on the stitched wall in the mapper, or they'll be over
 Database: `supabase/wall_submissions.sql`, then `supabase/wall_submissions_02_one_reward.sql`
 (one reward code per email or phone). Paste each into the Supabase SQL editor as the owner.
 
-Spam: nothing is ever dropped (management's rule, 2026-11-12). A filled hidden honeypot box (phone
-autofill does this too) and, after site/supabase/no_drops.sql, anything past 300 an hour are saved
-with a "[maybe bot: …]" label at the front of `page`; the staff alert shows it.
+Spam: nothing is ever dropped (management's rule, 2026-11-12). There is no hidden honeypot box
+(Alex, 2026-12-05: phone autofill fills them in for real people). After site/supabase/no_drops.sql,
+anything past 300 an hour is saved with a "[maybe bot: …]" label at the front of `page`; the staff
+alert shows it.
 
 ## Deploying
 

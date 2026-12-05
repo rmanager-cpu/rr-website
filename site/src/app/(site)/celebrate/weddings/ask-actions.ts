@@ -12,13 +12,12 @@ const s = (f: FormData, k: string, max: number) => String(f.get(k) ?? '').trim()
 
 // "Ask about your date" on /celebrate/weddings: the way to the wedding packet until Venio's wedding calendar and
 // packet form are embedded. Each send becomes a lead in Venio by itself (lib/venio-leads.ts), is emailed to events@
-// (reply goes straight to the couple) and is recorded in the form log (/admin/submissions). Nothing is dropped: a
-// filled hidden box only labels it "maybe bot", and each of the three works without the others.
+// (reply goes straight to the couple) and is recorded in the form log (/admin/submissions). Nothing is dropped, and
+// each of the three works without the others. There is no hidden anti-spam box: a phone's autofill can fill one in for a real person (Alex, 2026-12-05).
 export async function askAboutDate(_prev: AskState, f: FormData): Promise<AskState> {
-  const maybeBot = s(f, 'website', 10) ? 'hidden box filled' : null;
   const fields = formFields(f);
   const no = async (message: string) => {
-    await logSubmission({ form: 'wedding-date', outcome: message, saved: false, maybeBot, fields });
+    await logSubmission({ form: 'wedding-date', outcome: message, saved: false, fields });
     return { ok: false, message };
   };
 
@@ -33,13 +32,12 @@ export async function askAboutDate(_prev: AskState, f: FormData): Promise<AskSta
   if (email && !EMAIL.test(email)) return no('That email doesn’t look right. Please check it.');
 
   // Venio first: the lead is there before anyone opens the email.
-  const venioLead = await sendToVenio({ form: 'wedding-date', name, email, phone, date, guests, message, maybeBot });
+  const venioLead = await sendToVenio({ form: 'wedding-date', name, email, phone, date, guests, message });
 
   let mailed = false;
   if (mailReady()) {
     try {
       const lines = [
-        maybeBot ? 'Maybe a bot: the hidden box was filled (phone autofill does this too).' : null,
         `Name: ${name}`,
         `Email: ${email || '(none)'}`,
         `Phone: ${phone || '(none)'}`,
@@ -51,7 +49,7 @@ export async function askAboutDate(_prev: AskState, f: FormData): Promise<AskSta
       ].filter(Boolean);
       await sendStaffMail({
         to: [business.email.events],
-        subject: `${maybeBot ? '[maybe bot] ' : ''}Wedding: ${name} asked about ${date || 'a date'}${guests ? `, ${guests} guests` : ''}`,
+        subject: `Wedding: ${name} asked about ${date || 'a date'}${guests ? `, ${guests} guests` : ''}`,
         text: lines.join('\n'),
         replyTo: email || undefined,
       });
@@ -63,7 +61,7 @@ export async function askAboutDate(_prev: AskState, f: FormData): Promise<AskSta
   const ok = 'Thank you. The events team will check the calendar for your date and email you the wedding packet.';
   // The log is this request's home in /admin (Every submission). `_emailed` isn't something they typed: it tells
   // staff whether events@ got it, so one that wasn't emailed can still be answered from here.
-  const logged = await logSubmission({ form: 'wedding-date', outcome: ok, saved: true, maybeBot, fields: { ...fields, _emailed: mailed ? 'yes' : 'no', _venio: venioLead ? 'yes' : 'no' } });
+  const logged = await logSubmission({ form: 'wedding-date', outcome: ok, saved: true, fields: { ...fields, _emailed: mailed ? 'yes' : 'no', _venio: venioLead ? 'yes' : 'no' } });
   if (venioLead || mailed || logged) return { ok: true, message: ok };
   return { ok: false, message: `That didn’t go through. Please call us at ${business.phone} or email ${business.email.events}.` };
 }

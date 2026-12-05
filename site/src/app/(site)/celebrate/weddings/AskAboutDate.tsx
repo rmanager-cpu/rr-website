@@ -24,7 +24,6 @@ export function AskAboutDate() {
       </div>
       <label className="field" htmlFor="wd-date">Date you have in mind<input id="wd-date" name="date" maxLength={200} placeholder="Saturday, September 18, 2027, or “a Saturday next September”" /></label>
       <label className="field" htmlFor="wd-msg">Anything else (optional)<textarea id="wd-msg" name="message" maxLength={3000} /></label>
-      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1 }} />
       {state && !state.ok && <p className="planner__note" role="alert" style={{ color: '#9b2c1f' }}>{state.message}</p>}
       <Send />
     </form>

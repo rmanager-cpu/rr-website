@@ -31,16 +31,15 @@ function sniff(b: Buffer): string | null {
 }
 
 // Nothing anyone sends is ever dropped (management's rule, 2026-11-12). Every send is recorded in the form
-// log (/admin/submissions) exactly as typed, including one sent back to fix something. Bots fill the hidden
-// box, but so does phone autofill, so a filled box only labels the application "maybe bot"; it is still saved.
+// log (/admin/submissions) exactly as typed, including one sent back to fix something.
+// There is no hidden anti-spam box: a phone's autofill can fill one in for a real person (Alex, 2026-12-05).
 export async function apply(_prev: ApplyState, form: FormData): Promise<ApplyState> {
-  const maybeBot = str(form, 'website', 10) ? 'hidden box filled' : undefined;
-  const r = await check(form, maybeBot);
-  await logSubmission({ form: 'careers', outcome: r.message, saved: r.saved, maybeBot, fields: formFields(form) });
+  const r = await check(form);
+  await logSubmission({ form: 'careers', outcome: r.message, saved: r.saved, fields: formFields(form) });
   return { ok: r.ok, message: r.message };
 }
 
-async function check(form: FormData, maybeBot: string | undefined): Promise<{ ok: boolean; message: string; saved: boolean }> {
+async function check(form: FormData): Promise<{ ok: boolean; message: string; saved: boolean }> {
   const no = (message: string) => ({ ok: false, message, saved: false });
   const name = str(form, 'name', 120);
   const email = str(form, 'email', 160) || null;
@@ -69,7 +68,6 @@ async function check(form: FormData, maybeBot: string | undefined): Promise<{ ok
     pay: str(form, 'pay', 80),
     town: str(form, 'town', 80),
     heard: str(form, 'heard', 120),
-    ...(maybeBot ? { maybeBot } : {}),
   };
 
   if (!details.seasons?.length) return no('Which seasons can you work? Pick at least one.');

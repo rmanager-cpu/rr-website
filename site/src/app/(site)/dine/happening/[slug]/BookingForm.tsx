@@ -25,7 +25,6 @@ export function BookingForm() {
       <label className="field" htmlFor="bk-links">Where can we hear you?<input id="bk-links" name="links" maxLength={1000} placeholder="Instagram, Spotify, YouTube, website" /></label>
       <label className="field" htmlFor="bk-dates">Dates you’re open (optional)<input id="bk-dates" name="dates" maxLength={400} placeholder="Mondays in July, Labor Day weekend…" /></label>
       <label className="field" htmlFor="bk-msg">Anything else (optional)<textarea id="bk-msg" name="message" maxLength={4000} /></label>
-      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1 }} />
       {state && !state.ok && <p className="planner__note" role="alert" style={{ color: '#9b2c1f' }}>{state.message}</p>}
       <Send />
     </form>

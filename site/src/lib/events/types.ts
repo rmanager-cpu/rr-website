@@ -86,7 +86,7 @@ export type ApplicationDetails = {
   pay?: string;
   town?: string;
   heard?: string;
-  /** Why it might be a bot (the hidden box was filled). Saved anyway: phone autofill does this too. */
+  /** Only on older applications, from when the form had a hidden box (removed 2026-12-05). */
   maybeBot?: string;
 };
 

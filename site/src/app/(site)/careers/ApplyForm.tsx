@@ -229,7 +229,6 @@ export function ApplyForm() {
       </label>
       <p className="planner__note">River Ranch is an equal opportunity employer.</p>
 
-      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1 }} />
       {state && !state.ok && <p className="planner__note ca-form__error" role="alert">{state.message}</p>}
       <Submit />
     </form>
