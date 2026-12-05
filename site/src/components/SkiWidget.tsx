@@ -4,11 +4,10 @@ import { useState } from 'react';
 import { Big_Shoulders_Display } from 'next/font/google';
 import type { LiveOffer, SkiLive } from '@/lib/skistay/live';
 import { inches, type DayTicket, type Mood } from '@/lib/skistay/widget';
-import { MoodMark, SkiScene } from './SkiScene';
 import './ski-widget.css';
 
-// The Ski & Stay widget on /stay/packages: a picture of the day (SkiScene) with last night's snow, today's sky
-// and snowfall, the wind and the snowpack; then eight days as tear-off lift tickets (each with its snow as a
+// The Ski & Stay widget on /stay/packages: the day's headline with last night's snow, today's sky and
+// snowfall, the wind and the snowpack; then eight days as tear-off lift tickets (each with its snow as a
 // bar, the high and the wind; Ski & Stay days are stamped and pick that stay); then the deal with an all-in
 // price for each arrival date.
 //
@@ -38,6 +37,24 @@ const SKI_DAY: Record<Mood, string> = {
   sunny: 'sunshine in the forecast',
   cruiser: 'an easy cruiser in the forecast',
 };
+
+/** A small mark for a coming ski day (on the date buttons and the dry-day tickets). */
+function MoodMark({ mood }: { mood: Mood }) {
+  return (
+    <svg className="skw-mark" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+      {mood === 'powder' ? (
+        <g stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M8 1.5v13M2.4 4.8l11.2 6.4M13.6 4.8L2.4 11.2" /></g>
+      ) : mood === 'cruiser' ? (
+        <path d="M1 13 L6 5 L8.5 9 L10.5 6.5 L15 13Z" fill="currentColor" />
+      ) : (
+        <g stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+          <circle cx="8" cy="8" r="3.2" fill="currentColor" stroke="none" />
+          <path d="M8 1v1.8M8 13.2V15M1 8h1.8M13.2 8H15M3 3l1.3 1.3M11.7 11.7L13 13M13 3l-1.3 1.3M4.3 11.7L3 13" />
+        </g>
+      )}
+    </svg>
+  );
+}
 
 /** What a dry day's ticket says where a snowy one gives its inches. */
 const MOOD_WORD: Record<Mood, string> = { bluebird: 'Bluebird', powder: 'Powder', sunny: 'Sunshine', cruiser: 'Cruiser' };
@@ -174,10 +191,12 @@ export function SkiWidget({ data }: { data: SkiLive }) {
     <div className={`skw ${ticketFont.variable}`}>
       {t && (
         <div className={`skw-panel skw-panel--${t.mood}`}>
-          <div className="skw-art"><SkiScene mood={t.mood} /></div>
           <div className="skw-say">
-            <h3 className="skw-title">{t.headline}</h3>
-            <p className="skw-line">{t.line}</p>
+            <div className="skw-hello">
+              <h3 className="skw-title">{t.headline}</h3>
+              <p className="skw-line">{t.line}</p>
+              {t.tonight !== null && <p className="skw-tonight">Tonight: about {t.tonight}″ on the way.</p>}
+            </div>
             <div className="skw-stats">
               <div className="skw-stat">
                 <small>Last night</small>
@@ -200,7 +219,6 @@ export function SkiWidget({ data }: { data: SkiLive }) {
                 <small>on the ground at 8,010 ft</small>
               </div>
             </div>
-            {t.tonight !== null && <p className="skw-tonight">Tonight: about {t.tonight}″ on the way.</p>}
           </div>
           {data.days.length > 0 && <Tickets days={data.days} deals={deals} stay={stay} onPick={setSel} />}
         </div>

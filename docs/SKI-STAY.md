@@ -33,7 +33,7 @@ Wednesday out skis Tuesday. Two overnight guests per package room at most.
 | Guest widget (weather + deal with all-in price) | `site/src/components/SkiWidget.tsx` fed by `site/src/lib/skistay/live.ts`, on /stay/packages via `SkiStayOffers.tsx` |
 | Deal banner and home-page card (switched on /admin/ski) | `SkiBanner.tsx` (site layout), `SkiHomeCard.tsx` (home page), both reading `/api/ski/live` |
 | Weak nights and allowed packages (pure, tested) | `site/src/lib/skistay/windows.ts`, tests in `site/tests/skistay-windows.test.mjs` |
-| Ski-day weather from NWS grid data (pure, tested) | `site/src/lib/skistay/weather.ts`, tests in `site/tests/skistay-weather.test.mjs`; fetching in `forecast.ts`; the day's mood and words in `widget.ts` (tests in `skistay-widget.test.mjs`); the pictures in `site/src/components/SkiScene.tsx`; snowpack and last night's snow in `snotel.ts` |
+| Ski-day weather from NWS grid data (pure, tested) | `site/src/lib/skistay/weather.ts`, tests in `site/tests/skistay-weather.test.mjs`; fetching in `forecast.ts`; the day's mood and words in `widget.ts` (tests in `skistay-widget.test.mjs`); snowpack and last night's snow in `snotel.ts` |
 | Evaluator (BookingCenter read, Claude pick, suggestion, email) | `site/src/lib/skistay/evaluate.ts`, run by `/api/cron/ski-evaluate` (`site/vercel.json`) |
 
 The ticket journal is append-only: every hold, booking, hand-over, cancellation and adjustment is a row, so
@@ -125,15 +125,18 @@ Free public sources only (no paid weather service; management, Dec 4):
 
 The weather is never bad (management, Dec 4). Snow is what we sell, a dry week is a sunny week, and a gray day is
 an easy cruiser. The numbers are exactly what the station measured and the NWS forecasts; only the framing is
-cheerful. `widget.ts` (pure, tested) picks one of four moods, each with a headline, a line and a picture
-(`components/SkiScene.tsx`):
+cheerful. `widget.ts` (pure, tested) picks one of four moods, each with a headline and a line, and a ticket
+colour on the eight-day strip:
 
-| Mood | When | Picture |
+| Mood | When | Ticket top |
 |---|---|---|
-| bluebird | 4" or more of fresh snow the night before, and a sunny day (sky 30% or less, precipitation chance 20% or less) | a skier launching off a cliff into a blue sky, with a bluebird |
-| powder | 4" or more fresh, or 2" or more falling during the day | a snowboarder waist-deep, throwing a plume |
-| sunny | sunny or partly sunny, no fresh snow | a big sun over fresh corduroy |
-| cruiser | everything else, including when the forecast is missing | a chairlift ride in soft light |
+| bluebird | 4" or more of fresh snow the night before, and a sunny day (sky 30% or less, precipitation chance 20% or less) | red |
+| powder | 4" or more fresh, or 2" or more falling during the day | blue |
+| sunny | sunny or partly sunny, no fresh snow | mustard |
+| cruiser | everything else, including when the forecast is missing | pale blue |
+
+(Four large illustrations, one per mood, were drawn and then dropped the same day as more than the widget
+needed; they're in git history as `components/SkiScene.tsx`, commits d8cab7b to 700a250.)
 
 - Fresh snow is the measured SNOTEL number when it's in, else the forecast's best estimate. A measured number is
   stated plainly; a forecast says "about".
@@ -147,7 +150,7 @@ cheerful. `widget.ts` (pure, tested) picks one of four moods, each with a headli
 
 ## The guest widget, banner and home card
 
-- /stay/packages, while an offer is live: a navy panel with the day's picture, the headline, and four numbers
+- /stay/packages, while an offer is live: a navy panel with the day's headline and four numbers
   (last night's snow, today's sky, snowfall and high, wind, snowpack), plus "Tonight: about X on the way" when
   an inch or more is forecast.
 - Under it, eight days as tear-off lift tickets, in the look of the "Lift Ticket" site concept (management's
