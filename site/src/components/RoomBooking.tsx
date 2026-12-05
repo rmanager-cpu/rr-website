@@ -7,6 +7,8 @@ import { addDays, bookingCenterUrl, cleanPromo, nextDay } from '@/lib/bookingcen
 import { business, lodging } from '@/content/site';
 import { minStayNights } from '@/lib/bookingcenter/parse';
 import { money, nightsLabel, useLiveRates, type LiveAnswer, type LiveRoom } from '@/components/booking/live';
+import { bookOnBookingCenter } from '@/components/booking/handoff';
+import { depositLine, depositTerms } from '@/lib/bookingcenter/deposit-policy';
 
 function useStayDates() {
   const [today, setToday] = useState('');
@@ -124,8 +126,8 @@ function cardState(answer: LiveAnswer, code: string, sleeps: number, guests: num
 const ORDER: Record<CardState['kind'], number> = { open: 0, minimum: 1, closed: 2, 'too-small': 3, booked: 4 };
 
 /** The room types with one shared date picker. With live prices, each card shows what that room costs for the
- *  whole stay and a Book button that opens BookingCenter with that room on top; without them, each card's
- *  button opens BookingCenter's results for those dates. */
+ *  whole stay, what's paid when, and a Book button that opens BookingCenter's Payment step with that room
+ *  already in the cart; without them, each card's button opens BookingCenter's results for those dates. */
 export function RoomFinder() {
   const dates = useStayDates();
   const [guests, setGuests] = useState(2);
@@ -187,7 +189,7 @@ export function RoomFinder() {
                 {r.accessible && <span className="chip chip--plain">ADA</span>}
               </div>
               {answer && state ? (
-                <LivePart state={state} answer={answer} checkIn={dates.checkIn} checkOut={dates.checkOut} code={r.code} onStretch={stretch} />
+                <LivePart state={state} answer={answer} checkIn={dates.checkIn} checkOut={dates.checkOut} code={r.code} guests={guests} today={dates.today} onStretch={stretch} />
               ) : hasDates ? (
                 <a href={bookingCenterUrl({ checkIn: dates.checkIn, checkOut: dates.checkOut, roomType: r.code, promo: dates.promo })} className="btn btn--sm rb-room__go" rel="noopener">
                   {live.kind === 'loading' ? 'Checking…' : 'See rates'}
@@ -238,7 +240,9 @@ function FinderStatus({ live, answer, hasDates, promo, onStretch }: { live: Retu
   );
 }
 
-function LivePart({ state, answer, checkIn, checkOut, code, onStretch }: { state: CardState; answer: LiveAnswer; checkIn: string; checkOut: string; code: string; onStretch: (n: number) => void }) {
+function LivePart({ state, answer, checkIn, checkOut, code, guests, today, onStretch }: {
+  state: CardState; answer: LiveAnswer; checkIn: string; checkOut: string; code: string; guests: number; today: string; onStretch: (n: number) => void;
+}) {
   if (state.kind === 'open') {
     const { room } = state;
     return (
@@ -248,9 +252,20 @@ function LivePart({ state, answer, checkIn, checkOut, code, onStretch }: { state
         </p>
         <p className="live-rate__sub">
           {money(Math.round((room.beforeTax / answer.nights) * 100) / 100)} a night before tax · {room.unitsLeft === 1 ? 'last one' : `${room.unitsLeft} left`}
-          {room.deposit !== null && <> · {money(room.deposit)} deposit plus tax</>}
         </p>
-        <a href={bookingCenterUrl({ checkIn, checkOut, roomType: code })} className="btn btn--sm rb-room__go" rel="noopener">Book this room</a>
+        <PaidWhen total={room.afterTax} deposit={room.deposit} checkIn={checkIn} today={today} />
+        <a
+          href={bookingCenterUrl({ checkIn, checkOut, roomType: code })}
+          className="btn btn--sm rb-room__go"
+          rel="noopener"
+          onClick={(e) => {
+            e.preventDefault();
+            bookOnBookingCenter({ checkIn, checkOut, roomType: code, lines: [{ plan: room.plan, rooms: 1, adults: guests }] });
+          }}
+        >
+          Book this room
+        </a>
+        <p className="live-rate__sub">Opens our secure checkout in a new tab.</p>
       </div>
     );
   }
@@ -265,4 +280,18 @@ function LivePart({ state, answer, checkIn, checkOut, code, onStretch }: { state
   if (state.kind === 'too-small') return <p className="live-rate__sub">Sleeps fewer guests than you picked.</p>;
   if (state.kind === 'closed') return <p className="live-rate__sub">{state.reason || 'Not open online for these dates.'}</p>;
   return <p className="live-rate__sub">Booked up for these nights.</p>;
+}
+
+/** What leaves the card when: BookingCenter's deposit at booking, the rest at the lodge, and the refund rule for
+ *  these dates in one plain line. The figures match BookingCenter's Payment page (Rooms Deposit, Balance Due). */
+export function PaidWhen({ total, deposit, checkIn, today }: { total: number; deposit: number | null; checkIn: string; today: string }) {
+  if (deposit === null) return null;
+  const refund = today ? depositLine(depositTerms(checkIn, today)) : null;
+  return (
+    <div className="paid-when">
+      <p><span>Deposit at booking</span> <b>{money(deposit)}</b></p>
+      <p><span>At the lodge</span> <b>{money(Math.round((total - deposit) * 100) / 100)}</b></p>
+      {refund && <p className="paid-when__refund">{refund}</p>}
+    </div>
+  );
 }

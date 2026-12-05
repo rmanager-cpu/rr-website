@@ -153,3 +153,8 @@ html.fl-motion .sty-curtain .sty-curtain__morning { opacity: 0; }
 .live-rate__price { font-size: 1.05rem; color: var(--fg); }
 .live-rate__price b { font-family: var(--font-display), Georgia, serif; font-size: 1.6rem; font-weight: 400; }
 .live-rate__sub { margin: 0; font-size: var(--fs-small); line-height: 1.5; color: var(--muted); }
+.paid-when { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line, rgba(0, 0, 0, 0.12)); border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.12)); font-size: var(--fs-small); line-height: 1.5; }
+.paid-when p { display: flex; justify-content: space-between; gap: 12px; margin: 0; }
+.paid-when span { color: var(--muted); }
+.paid-when b { color: var(--fg); }
+.paid-when .paid-when__refund { display: block; margin-top: 4px; color: var(--fg); }

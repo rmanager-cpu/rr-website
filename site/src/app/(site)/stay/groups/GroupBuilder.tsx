@@ -6,12 +6,14 @@ import { money, nightsLabel, shortDate, useLiveRates, type LiveAnswer, type Live
 import { roomTypes } from '@/content/rooms';
 import { business } from '@/content/site';
 import { addDays, bookingCenterUrl, nextDay } from '@/lib/bookingcenter';
+import { bookOnBookingCenter } from '@/components/booking/handoff';
+import { depositLine, depositTerms } from '@/lib/bookingcenter/deposit-policy';
 import { GROUP_MAX, GROUP_MIN, cleanMix, mixTotal, roomsOpen, startingMix, type GroupRoom, type Mix } from '@/lib/groups/plan';
 
 // The group builder (inspired by the BookingCenter demo, rebuilt on live prices): dates, how many rooms and
 // guests per room, then whether the group fits for the whole stay and a room mix to adjust. Checkout is
-// BookingCenter's own: the button opens their booking page with the dates, and the checklist here says what
-// to put in their cart (their page can't be pre-filled). Nothing is held or booked from this page.
+// BookingCenter's own: the button opens their Payment step in a new tab with the whole mix already in the cart
+// (components/booking/handoff.ts). Nothing is held or booked from this page.
 
 const photoOf = (code: string) => roomTypes.find((r) => r.code === code)?.photo ?? null;
 
@@ -40,6 +42,7 @@ export function GroupBuilder() {
   }, [answer, rooms, need, perRoom]);
 
   const chosen = cleanMix(rooms, mix);
+  const refund = today && checkIn ? depositLine(depositTerms(checkIn, today)) : null;
   const total = mixTotal(rooms, chosen);
   const bump = (code: string, by: number, max: number) =>
     setMix((m) => ({ ...m, [code]: Math.max(0, Math.min(max, (m[code] ?? 0) + by)) }));
@@ -121,27 +124,38 @@ export function GroupBuilder() {
               <div><dt>Rooms</dt><dd>{money(total.beforeTax)}</dd></div>
               <div><dt>Taxes</dt><dd>{money(total.taxes)}</dd></div>
               <div className="gb-totals__all"><dt>Total</dt><dd>{money(total.afterTax)}</dd></div>
-              {total.depositsKnown && total.rooms > 0 && <div><dt>Deposit at booking</dt><dd>{money(total.deposits)} plus tax</dd></div>}
+              {total.depositsKnown && total.rooms > 0 && (
+                <>
+                  <div><dt>Deposit at booking</dt><dd>{money(total.deposits)}</dd></div>
+                  <div><dt>At the lodge</dt><dd>{money(Math.round((total.afterTax - total.deposits) * 100) / 100)}</dd></div>
+                </>
+              )}
             </dl>
+            {total.rooms > 0 && refund && <p className="planner__note gb-refund">{refund}</p>}
             <p className="planner__note">
               Live from our booking system, checked {new Date(answer.checkedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' })}. Nothing is held until you book.
             </p>
             {total.rooms > 0 && (
               <>
-                <a className="btn gb-go" href={bookingCenterUrl({ checkIn, checkOut })} target="_blank" rel="noopener">
+                <a
+                  className="btn gb-go"
+                  href={bookingCenterUrl({ checkIn, checkOut })}
+                  target="_blank"
+                  rel="noopener"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    bookOnBookingCenter({
+                      checkIn,
+                      checkOut,
+                      lines: (answer?.rooms ?? [])
+                        .filter((r) => chosen[r.code])
+                        .map((r) => ({ plan: r.plan, rooms: chosen[r.code], adults: chosen[r.code] * perRoom })),
+                    });
+                  }}
+                >
                   Book these rooms
                 </a>
-                <div className="gb-checklist">
-                  <p className="gb-checklist__head">Our booking page opens in a new tab. For each room type:</p>
-                  <ol>
-                    {rooms.filter((r) => chosen[r.code]).map((r) => (
-                      <li key={r.code}>
-                        <b>{r.name}</b>: Show rates, # of Rooms <b>{chosen[r.code]}</b>, Adults <b>{chosen[r.code] * perRoom}</b>, then Select.
-                      </li>
-                    ))}
-                  </ol>
-                  <p className="planner__note">When they’re all in the booking summary, Confirm and Book takes the deposit.</p>
-                </div>
+                <p className="planner__note">Opens our secure checkout in a new tab with your {total.rooms} rooms. Check the booking summary there, then Confirm and Book.</p>
               </>
             )}
             <p className="planner__note">
