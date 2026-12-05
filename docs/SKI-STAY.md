@@ -118,8 +118,10 @@ Free public sources only (no paid weather service; management, Dec 4):
 - **SNOTEL**: the USDA NRCS station Squaw Valley G.C. (784:CA:SNTL, 8,010 ft), read hourly (`snotel.ts`). It
   gives the snowpack (latest depth) and last night's new snow: depth around dawn (4-8 AM) less depth the evening
   before (3-6 PM), by medians so one jumpy reading can't invent snow; never below zero.
-- **NOAA GFS** (days 8-15, `gfs.ts` and `grib.ts`): staff side only. The evaluator's evidence still uses it;
-  the guest widget doesn't show it (the 15-day chart was dropped Dec 4 as too much detail).
+- **NOAA GFS** (`gfs.ts` and `grib.ts`): past the NWS grid. The evaluator's evidence uses it out to 15 days.
+  The guest widget shows eight days (the 15-day chart was dropped Dec 4 as too much detail), so GFS only fills
+  a last day the NWS doesn't reach yet; that ticket is dashed and says "estimate" (our number: the model's
+  precipitation x the share falling as snow, at 10 inches of snow per inch of water, never more).
 
 The weather is never bad (management, Dec 4). Snow is what we sell, a dry week is a sunny week, and a gray day is
 an easy cruiser. The numbers are exactly what the station measured and the NWS forecasts; only the framing is
@@ -146,9 +148,18 @@ cheerful. `widget.ts` (pure, tested) picks one of four moods, each with a headli
 ## The guest widget, banner and home card
 
 - /stay/packages, while an offer is live: a navy panel with the day's picture, the headline, and four numbers
-  (last night's snow, today's sky and snowfall, wind, snowpack), plus "Tonight: about X on the way" when an inch
-  or more is forecast. Then the deal card, cut like a lift ticket, with a date button per arrival. Each button
-  and the card carry a small mark for that stay's first ski day when the NWS forecast reaches it.
+  (last night's snow, today's sky, snowfall and high, wind, snowpack), plus "Tonight: about X on the way" when
+  an inch or more is forecast.
+- Under it, eight days as tear-off lift tickets, in the look of the "Lift Ticket" site concept (management's
+  idea, Dec 4; the site itself stays Fireside). Each ticket: the date, that day's new snow as a bar (night
+  before under ski day; 12" fills it) or a sun on a dry day, the sky, the high and the top gust. Ski days a
+  live deal covers are stamped "Ski & Stay"; tapping one picks that stay in the deal card. The strip starts
+  today, or tomorrow once the lifts close, and the first ticket is stamped with which.
+- A line under the tickets tells guests on other days about the discounted lift tickets for lodge guests. Its
+  wording is a draft until management confirms what to promise and how guests get the code (the code itself
+  never goes on the page).
+- Then the deal card, cut like a lift ticket, with a date button per arrival. Each button and the card carry a
+  small mark for that stay's first ski day when the NWS forecast reaches it.
 - **All in** = BookingCenter's live room total with tax for the cheapest open room type on the offer, plus the
   lift tickets. It also shows the parts and BookingCenter's deposit. If BookingCenter doesn't answer, the card
   shows the parts and no total. Check it against a real checkout once the MyPMS package exists (ticket tax or

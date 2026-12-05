@@ -15,6 +15,7 @@ export type Grid = {
   skyCover?: GridSeries;
   probabilityOfPrecipitation?: GridSeries;
   windGust?: GridSeries;
+  temperature?: GridSeries;
 };
 
 export type DayWeather = {
@@ -29,6 +30,8 @@ export type DayWeather = {
   skyMax: number | null;
   /** strongest gust during ski hours, mph */
   gustMax: number | null;
+  /** warmest it gets during ski hours, °F */
+  hiF: number | null;
 };
 
 export type BluebirdRules = { minNightSnowIn: number; maxPop: number; maxSky: number; maxGustMph: number };
@@ -66,6 +69,11 @@ function toInches(v: number, uom?: string): number | null {
   if (!uom || uom.endsWith(':mm')) return v / 25.4;
   if (uom.endsWith(':cm')) return v / 2.54;
   if (uom.endsWith(':m')) return v / 0.0254;
+  return null;
+}
+function toF(v: number, uom?: string): number | null {
+  if (!uom || uom.endsWith('degC')) return v * 9 / 5 + 32;
+  if (uom.endsWith('degF')) return v;
   return null;
 }
 function toMph(v: number, uom?: string): number | null {
@@ -138,6 +146,7 @@ export function dayWeather(g: Grid, skiDate: string, fromMs?: number): DayWeathe
     popMax: peak(g.probabilityOfPrecipitation, dayA, dayB),
     skyMax: peak(g.skyCover, dayA, dayB),
     gustMax: peak(g.windGust, dayA, dayB, (v) => toMph(v, g.windGust?.uom)),
+    hiF: peak(g.temperature, dayA, dayB, (v) => toF(v, g.temperature?.uom)),
   };
 }
 

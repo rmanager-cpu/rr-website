@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { todayView, dayLook, skiDayLook, inches } from '../src/lib/skistay/widget.ts';
+import { todayView, dayLook, skiDayLook, dayTickets, inches } from '../src/lib/skistay/widget.ts';
 import { overnightSnow } from '../src/lib/skistay/weather.ts';
 
 const night = (est) => ({ low: est, est, high: est, split: false });
@@ -63,4 +63,28 @@ test('SNOTEL: last night is dawn depth less the evening before, by medians, neve
   assert.equal(overnightSnow(rows([...eve, ['2026-12-05 05:00', 29], ['2026-12-05 06:00', 29]]), '2026-12-05'), 0); // settling isn't negative snow
   assert.equal(overnightSnow(rows([...eve, ['2026-12-05 02:00', 36]]), '2026-12-05'), null); // dawn readings not in yet
   assert.equal(overnightSnow(rows([['2026-12-05 05:00', 36]]), '2026-12-05'), null);
+});
+
+test('tickets: one per known day, measured snow on today, estimates marked and never a bluebird', () => {
+  const far = (date, kind, sky, nightIn, dayIn) => ({ date, source: 'gfs', lodge: null, ward: null, bluebird: false, beyond: false, outlook: { kind, sky, nightIn, dayIn } });
+  const none = { date: '2026-12-19', source: null, lodge: null, ward: null, bluebird: false, beyond: true, outlook: null };
+  const t = dayTickets([
+    nws('2026-12-05', null, 0.5, 10, 5, 25),   // today: the night already happened, so the station's number
+    nws('2026-12-06', 5.2, 0, 20, 10, 31),
+    nws('2026-12-07', 0, 0, 10, 5, 12),
+    far('2026-12-12', 'snow', 'clear', 6, 1),
+    far('2026-12-13', 'dry', 'clear', 0, 0),
+    far('2026-12-14', 'mix', 'cloudy', 0, 0.4),
+    none,
+  ], 6, '2026-12-05');
+  assert.equal(t.length, 6); // nothing for a day we know nothing about
+  assert.deepEqual(t.map((x) => x.total), [6.5, 5.2, 0, 7, 0, 0.4]);
+  assert.deepEqual(t.map((x) => x.mood), ['bluebird', 'bluebird', 'sunny', 'powder', 'sunny', 'cruiser']);
+  assert.deepEqual(t.map((x) => x.est), [false, false, false, true, true, true]);
+  assert.deepEqual(t.map((x) => x.sky), ['Sunny', 'Sunny', 'Sunny', 'Snow', 'Sunny', 'Mix']);
+  assert.deepEqual(t.map((x) => x.stamp), ['Today', null, null, null, null, null]);
+  assert.equal(dayTickets([nws('2026-12-05', null, 0, 10, 5, 25)], null, '2026-12-05')[0].total, 0); // no reading yet: nothing invented
+  // After the lifts close the strip starts tomorrow: stamped so, and last night's measured snow isn't moved onto it.
+  const eve = dayTickets([nws('2026-12-06', 5.2, 0, 20, 10, 31), nws('2026-12-07', 0, 0, 10, 5, 12)], 6, '2026-12-05');
+  assert.deepEqual(eve.map((x) => [x.stamp, x.total]), [['Tomorrow', 5.2], [null, 0]]);
 });

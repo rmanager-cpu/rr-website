@@ -1,15 +1,16 @@
 import type { ForecastDay } from './forecast';
 import type { DayWeather } from './weather';
 
-// What the Ski & Stay widget shows: last night's snow, today (sky and snowfall), wind, the snowpack, and a
-// mood that picks the illustration and the headline. Pure: tests import it directly.
+// What the Ski & Stay widget shows: last night's snow, today (sky and snowfall), wind, the snowpack, a mood
+// that picks the illustration and the headline, and a lift ticket for each of the next eight days: its new
+// snow as a bar, the high and the wind. Pure: tests import it directly.
 //
 // The weather is never bad (management, Dec 4): snow is powder, a dry week is sunshine and groomers, and a
 // gray day is an easy cruiser. The numbers stay exactly what the station measured and the NWS forecasts;
 // only the framing is cheerful. Once the lifts close (4 PM) the widget looks ahead to tomorrow.
 
 export type Mood = 'bluebird' | 'powder' | 'sunny' | 'cruiser';
-export type Sky = 'Sunny' | 'Partly sunny' | 'Cloudy' | 'Snow';
+export type Sky = 'Sunny' | 'Partly sunny' | 'Cloudy' | 'Snow' | 'Mix';
 /** One ski day at a glance, for the big panel and the little marks on the date buttons. */
 export type DayLook = { mood: Mood; sky: Sky | null; snow: number | null };
 export type TodayView = DayLook & {
@@ -23,6 +24,8 @@ export type TodayView = DayLook & {
   /** strongest gust in the day's ski hours, mph: upper mountain, and at the lodge */
   gust: number | null;
   gustLodge: number | null;
+  /** the day's high on the upper mountain, °F */
+  hiF: number | null;
   /** snow on the ground, inches */
   depth: number | null;
 };
@@ -106,8 +109,54 @@ export function todayView(days: ForecastDay[], snow: { depth: number | null; las
     tonight: tonightIn !== null && tonightIn >= 1 ? tonightIn : null,
     gust: w?.gustMax ?? null,
     gustLodge: day?.lodge?.gustMax ?? null,
+    hiF: w?.hiF ?? null,
     depth: snow.depth,
   };
+}
+
+/** One day's lift ticket: its new snow (the night before, then the ski day) and how the day looks. */
+export type DayTicket = {
+  date: string;
+  night: number | null;
+  day: number | null;
+  /** night + day, to a tenth of an inch */
+  total: number;
+  sky: Sky | null;
+  mood: Mood;
+  /** the high and the top gust on the upper mountain in ski hours (NWS days only) */
+  hiF: number | null;
+  gust: number | null;
+  /** our estimate from NOAA's long-range GFS model, not the NWS forecast */
+  est: boolean;
+  /** the first ticket says which day it is */
+  stamp: 'Today' | 'Tomorrow' | null;
+};
+
+const r1 = (x: number) => Math.round(x * 10) / 10;
+
+/** A ticket for every day we know something about. Today's night-before snow is the measured number when the
+ *  station has it. Long-range days never claim a bluebird: that's too fine a call for a model. `today` is the
+ *  Pacific date; the strip may start tomorrow (after the lifts close), and its first ticket says which. */
+export function dayTickets(days: ForecastDay[], lastNight: number | null, today: string): DayTicket[] {
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const out: DayTicket[] = [];
+  days.forEach((d) => {
+    const stamp = d.date === today ? 'Today' as const : d.date === tomorrow && !out.length ? 'Tomorrow' as const : null;
+    if (d.source === 'nws' && d.ward) {
+      const w = d.ward;
+      const night = d.date === today && lastNight !== null ? lastNight : (w.night?.est ?? null);
+      const look = dayLook(night ?? 0, w);
+      out.push({ date: d.date, night, day: w.daySnow, total: r1((night ?? 0) + (w.daySnow ?? 0)), sky: look.sky, mood: look.mood, hiF: w.hiF ?? null, gust: w.gustMax, est: false, stamp });
+    } else if (d.source === 'gfs' && d.outlook) {
+      const o = d.outlook;
+      const sky: Sky | null = o.kind === 'snow' ? 'Snow' : o.kind === 'mix' ? 'Mix'
+        : o.sky === 'clear' ? 'Sunny' : o.sky === 'some' ? 'Partly sunny' : o.sky === 'cloudy' ? 'Cloudy' : null;
+      const mood: Mood = o.nightIn >= POWDER.freshIn || o.dayIn >= POWDER.fallingIn ? 'powder'
+        : sky === 'Sunny' || sky === 'Partly sunny' ? 'sunny' : 'cruiser';
+      out.push({ date: d.date, night: o.nightIn, day: o.dayIn, total: r1(o.nightIn + o.dayIn), sky, mood, hiF: null, gust: null, est: true, stamp });
+    }
+  });
+  return out;
 }
 
 /** "3.5″"; unknown is a dash. */

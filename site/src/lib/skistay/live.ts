@@ -7,12 +7,14 @@ import { skiForecast } from './forecast';
 import { addDays } from './policy';
 import { snowReport } from './snotel';
 import { bookableNow, getState, listOffers, skiTablesReady } from './store';
-import { skiDayLook, todayView, type DayLook, type TodayView } from './widget';
+import { dayTickets, skiDayLook, todayView, type DayLook, type DayTicket, type TodayView } from './widget';
 
 // Everything the public Ski & Stay widgets show, gathered once per render: the live offers with an all-in
 // price per arrival date (BookingCenter's live room total with tax, plus the lift tickets), today's snow and
 // weather (last night's snow and the snowpack measured at the SNOTEL station; sky, snowfall and wind from the
-// NWS forecast for the upper mountain), and a look at each stay's first ski day. Null when there's no live offer.
+// NWS forecast for the upper mountain), a lift ticket for each of the next eight days (the NWS forecast; a day
+// it doesn't reach yet falls back to our estimate from NOAA's GFS model, marked as one), and a look at each
+// stay's first ski day. Null when there's no live offer.
 
 export type Quote = {
   roomCode: string;
@@ -39,6 +41,8 @@ export type Display = { banner: 'top' | 'bottom' | 'off'; home: boolean };
 export type SkiLive = {
   offers: LiveOffer[];
   today: TodayView | null;
+  /** the next eight days as lift tickets, today first; empty when the forecast doesn't answer */
+  days: DayTicket[];
   snow: { inches: number; at: string } | null;
   display: Display;
 };
@@ -84,10 +88,9 @@ export async function skiLive(opts: { weather?: boolean } = {}): Promise<SkiLive
     };
   }));
 
-  // Today and the week ahead from the NWS only: the guest widget doesn't show the long-range model.
   const now = new Date();
   const [forecast, snow] = await Promise.all([
-    opts.weather === false ? null : skiForecast(today, 8, { gfs: false, nowMs: now.getTime() }).catch(() => null),
+    opts.weather === false ? null : skiForecast(today, 9, { nowMs: now.getTime() }).catch(() => null),
     snowReport(now.getTime()).catch(() => ({ depth: null, lastNight: null })),
   ]);
   if (forecast) {
@@ -96,5 +99,8 @@ export async function skiLive(opts: { weather?: boolean } = {}): Promise<SkiLive
   }
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', hour: '2-digit' }).format(now));
   const view = forecast ? todayView(forecast.days, { depth: snow.depth?.inches ?? null, lastNight: snow.lastNight }, hour) : null;
-  return { offers, today: view, snow: snow.depth, display };
+  // Eight tickets, starting with the day the headline is about (tomorrow, once the lifts have closed).
+  const first = view?.when === 'tomorrow' ? 1 : 0;
+  const days = forecast ? dayTickets(forecast.days.slice(first, first + 8), snow.lastNight, today) : [];
+  return { offers, today: view, days, snow: snow.depth, display };
 }
