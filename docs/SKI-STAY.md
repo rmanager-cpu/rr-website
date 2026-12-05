@@ -33,7 +33,7 @@ Wednesday out skis Tuesday. Two overnight guests per package room at most.
 | Guest widget (weather + deal with all-in price) | `site/src/components/SkiWidget.tsx` fed by `site/src/lib/skistay/live.ts`, on /stay/packages via `SkiStayOffers.tsx` |
 | Deal banner and home-page card (switched on /admin/ski) | `SkiBanner.tsx` (site layout), `SkiHomeCard.tsx` (home page), both reading `/api/ski/live` |
 | Weak nights and allowed packages (pure, tested) | `site/src/lib/skistay/windows.ts`, tests in `site/tests/skistay-windows.test.mjs` |
-| Ski-day weather from NWS grid data (pure, tested) | `site/src/lib/skistay/weather.ts`, tests in `site/tests/skistay-weather.test.mjs`; fetching in `forecast.ts`; per-point view in `widget.ts` (tests in `skistay-widget.test.mjs`); snow on the ground in `snotel.ts` |
+| Ski-day weather from NWS grid data (pure, tested) | `site/src/lib/skistay/weather.ts`, tests in `site/tests/skistay-weather.test.mjs`; fetching in `forecast.ts`; the day's mood and words in `widget.ts` (tests in `skistay-widget.test.mjs`); the pictures in `site/src/components/SkiScene.tsx`; snowpack and last night's snow in `snotel.ts` |
 | Evaluator (BookingCenter read, Claude pick, suggestion, email) | `site/src/lib/skistay/evaluate.ts`, run by `/api/cron/ski-evaluate` (`site/vercel.json`) |
 
 The ticket journal is append-only: every hold, booking, hand-over, cancellation and adjustment is a row, so
@@ -110,36 +110,45 @@ rooms booked at most). Dec 11-15 came back with no rooms open and no minimum-sta
 
 ## Weather
 
-Free public sources only, each labeled where it shows:
+Free public sources only (no paid weather service; management, Dec 4):
 
-- **NWS** (days 1-7): the National Weather Service grid forecast at two points (management's pick, Dec 4): Ward
-  Peak at the top of Alpine's Summit chair ("Upper mountain", Sacramento grid STO 89,85, about 8,235 ft; a grid
-  cell averages about 2.5 km of terrain) and River Ranch itself ("Lodge", Reno grid REV 29,93, about 6,480 ft).
-- **NOAA GFS est.** (days 8-15, after the NWS grid ends): NOAA's GFS model at one point, 39.25 N 120.25 W over
-  Alpine Meadows, from NOAA's NOMADS server (`gfs.ts`, read by `grib.ts`). One area-wide number a day, the same
-  on both tabs. Inches are our estimate: the model's precipitation x the share falling as snow, at 10 inches of
-  snow per inch of water (the standard ratio). Shown dashed with a "~" and explained under the chart.
-- **Snow on the ground**: measured hourly at the USDA NRCS SNOTEL station Squaw Valley G.C. (784:CA:SNTL,
-  8,010 ft), `snotel.ts`.
+- **NWS**: the National Weather Service grid forecast at two points: Ward Peak at the top of Alpine's Summit
+  chair ("upper mountain", Sacramento grid STO 89,85, about 8,235 ft; a grid cell averages about 2.5 km of
+  terrain) and River Ranch itself ("lodge", Reno grid REV 29,93, about 6,480 ft). Reaches about seven days.
+- **SNOTEL**: the USDA NRCS station Squaw Valley G.C. (784:CA:SNTL, 8,010 ft), read hourly (`snotel.ts`). It
+  gives the snowpack (latest depth) and last night's new snow: depth around dawn (4-8 AM) less depth the evening
+  before (3-6 PM), by medians so one jumpy reading can't invent snow; never below zero.
+- **NOAA GFS** (days 8-15, `gfs.ts` and `grib.ts`): staff side only. The evaluator's evidence still uses it;
+  the guest widget doesn't show it (the 15-day chart was dropped Dec 4 as too much detail).
 
-Honest but snowy (management, Dec 4: "give the snowiest possible outlook you can in good conscience"):
+The weather is never bad (management, Dec 4). Snow is what we sell, a dry week is a sunny week, and a gray day is
+an easy cruiser. The numbers are exactly what the station measured and the NWS forecasts; only the framing is
+cheerful. `widget.ts` (pure, tested) picks one of four moods, each with a headline, a line and a picture
+(`components/SkiScene.tsx`):
 
-- Upper mountain is the default view.
-- NWS snow comes in 6-hour bins that straddle 6 PM and 6 AM, so night snow has a floor (bins wholly inside the
-  night), a best estimate (split by time) and a high end. The site shows the best estimate; the 15-day total adds
-  "Up to" the high end when they differ.
-- Clear, dry days say "Sunny".
-- Never: a snow ratio above 10:1, picking whichever model is snowiest, or promising weather. The footer says
-  "We aren't God and can't promise weather. The further out you look, the more it can change."
-- "The night before" is 6 PM to 6 AM Pacific before a ski day; "the ski day" is 6 AM to 6 PM.
-- Bluebird: at least 4" new overnight at Ward Peak (best estimate), and during ski hours precipitation chance 20%
-  or less, sky 30% or less and gusts under 30 mph, at both points. Missing data never passes.
-- The evaluator gives the model the ski day's forecast as evidence and puts it in the email.
+| Mood | When | Picture |
+|---|---|---|
+| bluebird | 4" or more of fresh snow the night before, and a sunny day (sky 30% or less, precipitation chance 20% or less) | a skier launching off a cliff into a blue sky, with a bluebird |
+| powder | 4" or more fresh, or 2" or more falling during the day | a snowboarder waist-deep, throwing a plume |
+| sunny | sunny or partly sunny, no fresh snow | a big sun over fresh corduroy |
+| cruiser | everything else, including when the forecast is missing | a chairlift ride in soft light |
+
+- Fresh snow is the measured SNOTEL number when it's in, else the forecast's best estimate. A measured number is
+  stated plainly; a forecast says "about".
+- NWS snow comes in 6-hour bins that straddle 6 PM and 6 AM, so the site shows a best estimate split by time.
+  "The night before" is 6 PM to 6 AM Pacific before a ski day; "the ski day" is 6 AM to 6 PM.
+- During the day, today's numbers cover the hours left. At 4 PM (lifts close) the widget looks to tomorrow.
+- Never: promising weather ("We aren't God and can't promise weather" stays under the numbers), or "blue sky"
+  on a partly sunny day.
+- The evaluator's stricter bluebird rule (also gusts under 30 mph, at both points; missing data never passes)
+  is unchanged; it gives the model the ski day's forecast as evidence and puts it in the email.
 
 ## The guest widget, banner and home card
 
-- /stay/packages, while an offer is live: navy forecast panel (Upper mountain / Lodge toggle, stats, 15-day chart
-  with a source on every day, the offer's ski days outlined), then the deal card with a date chip per arrival.
+- /stay/packages, while an offer is live: a navy panel with the day's picture, the headline, and four numbers
+  (last night's snow, today's sky and snowfall, wind, snowpack), plus "Tonight: about X on the way" when an inch
+  or more is forecast. Then the deal card, cut like a lift ticket, with a date button per arrival. Each button
+  and the card carry a small mark for that stay's first ski day when the NWS forecast reaches it.
 - **All in** = BookingCenter's live room total with tax for the cheapest open room type on the offer, plus the
   lift tickets. It also shows the parts and BookingCenter's deposit. If BookingCenter doesn't answer, the card
   shows the parts and no total. Check it against a real checkout once the MyPMS package exists (ticket tax or

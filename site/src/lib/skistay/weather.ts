@@ -123,14 +123,17 @@ function peak(s: GridSeries | undefined, a: number, b: number, conv: (v: number)
   return Number.isFinite(max) ? Math.round(max) : null;
 }
 
-export function dayWeather(g: Grid, skiDate: string): DayWeather {
+/** `fromMs` (for today, once the day is under way): the ski-day numbers cover what's left of it, since the
+ *  grid drops hours that have passed. */
+export function dayWeather(g: Grid, skiDate: string, fromMs?: number): DayWeather {
   const nightA = pacific(addDay(skiDate, -1), 18);
-  const dayA = pacific(skiDate, 6);
   const dayB = pacific(skiDate, 18);
+  const sixAm = pacific(skiDate, 6);
+  const dayA = fromMs !== undefined && fromMs > sixAm && fromMs < dayB ? Math.floor(fromMs / HOUR) * HOUR : sixAm;
   const day = accumulate(g.snowfallAmount, dayA, dayB);
   return {
     skiDate,
-    night: accumulate(g.snowfallAmount, nightA, dayA),
+    night: accumulate(g.snowfallAmount, nightA, sixAm),
     daySnow: day ? day.est : null,
     popMax: peak(g.probabilityOfPrecipitation, dayA, dayB),
     skyMax: peak(g.skyCover, dayA, dayB),
@@ -208,4 +211,21 @@ export function latestDepth(json: unknown): SnowDepth | null {
     if (typeof v?.value === 'number' && v.value >= 0) return { inches: Math.round(v.value), at: v.date };
   }
   return null;
+}
+
+/** New snow last night, measured: the station's snow depth around dawn (4-8 AM) less the depth the evening
+ *  before (3-6 PM), each the median of its hourly readings so one jumpy reading can't invent snow. Whole
+ *  inches, never below zero; null until the dawn readings are in. `today` is the station's local date. */
+export function overnightSnow(json: unknown, today: string): number | null {
+  const rows = (json as { data?: { stationElement?: { elementCode?: string }; values?: { date: string; value: number | null }[] }[] }[])?.[0]?.data
+    ?.find((d) => d.stationElement?.elementCode === 'SNWD')?.values ?? [];
+  const yesterday = addDay(today, -1);
+  const pick = (day: string, a: number, b: number) => rows
+    .filter((v) => typeof v?.value === 'number' && v.value >= 0 && v.date.startsWith(day) && Number(v.date.slice(11, 13)) >= a && Number(v.date.slice(11, 13)) <= b)
+    .map((v) => v.value as number).sort((x, y) => x - y);
+  const median = (xs: number[]) => (xs.length ? xs[Math.floor((xs.length - 1) / 2)] : null);
+  const evening = median(pick(yesterday, 15, 18));
+  const dawn = median(pick(today, 4, 8));
+  if (evening === null || dawn === null) return null;
+  return Math.max(0, Math.round(dawn - evening));
 }

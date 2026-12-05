@@ -5,13 +5,14 @@ import { dbReady } from '@/lib/db/pool';
 import { todayInTahoe } from '@/lib/events/recurrence';
 import { skiForecast } from './forecast';
 import { addDays } from './policy';
-import { snowOnGround } from './snotel';
+import { snowReport } from './snotel';
 import { bookableNow, getState, listOffers, skiTablesReady } from './store';
-import { wxView, type WxView } from './widget';
+import { skiDayLook, todayView, type DayLook, type TodayView } from './widget';
 
 // Everything the public Ski & Stay widgets show, gathered once per render: the live offers with an all-in
-// price per arrival date (BookingCenter's live room total with tax, plus the lift tickets), 15 days of weather
-// for the upper mountain and the lodge, and the snow on the ground. Null when there's no live offer.
+// price per arrival date (BookingCenter's live room total with tax, plus the lift tickets), today's snow and
+// weather (last night's snow and the snowpack measured at the SNOTEL station; sky, snowfall and wind from the
+// NWS forecast for the upper mountain), and a look at each stay's first ski day. Null when there's no live offer.
 
 export type Quote = {
   roomCode: string;
@@ -21,7 +22,7 @@ export type Quote = {
   allInCents: number;
   depositCents: number | null;
 };
-export type LiveDate = { arrival: string; checkOut: string; href: string; quote: Quote | null };
+export type LiveDate = { arrival: string; checkOut: string; href: string; quote: Quote | null; /** the first ski day, when the forecast reaches it */ look: DayLook | null };
 export type LiveOffer = {
   id: string;
   title: string;
@@ -37,7 +38,7 @@ export type LiveOffer = {
 export type Display = { banner: 'top' | 'bottom' | 'off'; home: boolean };
 export type SkiLive = {
   offers: LiveOffer[];
-  wx: { ward: WxView; lodge: WxView; elevations: { ward: number | null; lodge: number | null } } | null;
+  today: TodayView | null;
   snow: { inches: number; at: string } | null;
   display: Display;
 };
@@ -75,7 +76,7 @@ export async function skiLive(opts: { weather?: boolean } = {}): Promise<SkiLive
       const checkOut = addDays(arrival, o.nights);
       const q = await quote(o.roomTypes, o.guestsPerRoom, arrival, checkOut, ticketsCents);
       const href = bookingCenterUrl({ checkIn: arrival, checkOut, roomType: q?.roomCode ?? o.roomTypes[0], promo: o.promo.toLowerCase() });
-      return { arrival, checkOut, href, quote: q };
+      return { arrival, checkOut, href, quote: q, look: null as DayLook | null };
     }));
     return {
       id: o.id, title: o.title, blurb: o.blurb, roomLabel: o.roomLabel, guestsPerRoom: o.guestsPerRoom, nights: o.nights,
@@ -83,12 +84,17 @@ export async function skiLive(opts: { weather?: boolean } = {}): Promise<SkiLive
     };
   }));
 
+  // Today and the week ahead from the NWS only: the guest widget doesn't show the long-range model.
+  const now = new Date();
   const [forecast, snow] = await Promise.all([
-    opts.weather === false ? null : skiForecast(addDays(today, 1)).catch(() => null),
-    snowOnGround().catch(() => null),
+    opts.weather === false ? null : skiForecast(today, 8, { gfs: false, nowMs: now.getTime() }).catch(() => null),
+    snowReport(now.getTime()).catch(() => ({ depth: null, lastNight: null })),
   ]);
-  const wx = forecast
-    ? { ward: wxView(forecast.days, 'ward'), lodge: wxView(forecast.days, 'lodge'), elevations: forecast.elevations }
-    : null;
-  return { offers, wx, snow, display };
+  if (forecast) {
+    const byDate = new Map(forecast.days.map((d) => [d.date, d]));
+    for (const o of offers) for (const d of o.dates) d.look = skiDayLook(byDate.get(addDays(d.arrival, 1)));
+  }
+  const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', hour: '2-digit' }).format(now));
+  const view = forecast ? todayView(forecast.days, { depth: snow.depth?.inches ?? null, lastNight: snow.lastNight }, hour) : null;
+  return { offers, today: view, snow: snow.depth, display };
 }

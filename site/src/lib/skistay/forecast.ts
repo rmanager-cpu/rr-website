@@ -52,18 +52,21 @@ export type Forecast = {
 
 const known = (w: DayWeather | null) => Boolean(w && (w.night || w.popMax !== null || w.skyMax !== null));
 
-/** 15 days from `from`: NWS where its grid reaches, NOAA GFS after. Null when nothing answers. */
-export async function skiForecast(from: string, days = 15): Promise<Forecast | null> {
+/** 15 days from `from`: NWS where its grid reaches, NOAA GFS after. Null when nothing answers.
+ *  `gfs: false` skips the long-range model (the guest widget only shows NWS days). `nowMs` says `from` is
+ *  today and already under way, so its ski-day numbers cover the hours that are left. */
+export async function skiForecast(from: string, days = 15, opts: { gfs?: boolean; nowMs?: number } = {}): Promise<Forecast | null> {
   const [b, u] = await Promise.all([grid(POINTS.lodge.grid), grid(POINTS.ward.grid)]);
   const dates = Array.from({ length: days }, (_, i) => addDays(from, i));
-  const nwsDates = new Set(dates.filter((d) => known(b ? dayWeather(b, d) : null) || known(u ? dayWeather(u, d) : null)));
-  const gfs = await gfsBins(dates.filter((d) => !nwsDates.has(d))).catch(() => null);
+  const at = (g: Grid, d: string) => dayWeather(g, d, d === from ? opts.nowMs : undefined);
+  const nwsDates = new Set(dates.filter((d) => known(b ? at(b, d) : null) || known(u ? at(u, d) : null)));
+  const gfs = opts.gfs === false ? null : await gfsBins(dates.filter((d) => !nwsDates.has(d))).catch(() => null);
   if (!b && !u && !gfs) return null;
   const out: ForecastDay[] = [];
   for (let i = 0; i < days; i++) {
     const date = addDays(from, i);
-    const lodge = b ? dayWeather(b, date) : null;
-    const ward = u ? dayWeather(u, date) : null;
+    const lodge = b ? at(b, date) : null;
+    const ward = u ? at(u, date) : null;
     // Fresh snow is judged up top; sky, precipitation and wind have to pass at the lodge too.
     const bluebird = Boolean(ward && lodge && isBluebird(ward)
       && lodge.popMax !== null && lodge.popMax <= BLUEBIRD.maxPop
