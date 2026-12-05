@@ -46,15 +46,18 @@ async function bin(runMs: number, endMs: number): Promise<GfsBin> {
   const { ymd, hh } = ymdh(runMs);
   const h = Math.round((endMs - runMs) / HOUR);
   const url = `https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%2Fgfs.${ymd}%2F${hh}%2Fatmos&file=${fname(hh, h)}`
-    + `&var_APCP=on&var_CSNOW=on&var_TCDC=on&var_GUST=on&lev_surface=on&lev_entire_atmosphere=on&${POINT}`;
-  const empty: GfsBin = { endMs, precipMm: null, snowFrac: null, cloudPct: null };
+    + `&var_APCP=on&var_CSNOW=on&var_TCDC=on&var_GUST=on&var_TMAX=on&var_HGT=on&lev_surface=on&lev_entire_atmosphere=on&lev_2_m_above_ground=on&${POINT}`;
+  const empty: GfsBin = { endMs, precipMm: null, snowFrac: null, cloudPct: null, tmaxK: null, gustMs: null, cellM: null };
   try {
     const res = await fetch(url, { headers: { 'User-Agent': UA }, next: { revalidate: 21600 }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) return empty;
     const fields = readGrib(new Uint8Array(await res.arrayBuffer()));
     // Six-hour statistics over this bin (product template 4.8 starting six hours before its end).
     const over = (cat: number, num: number) => fields.find((f) => f.category === cat && f.parameter === num && f.template === 8 && f.forecastHour === h - 6 && f.periodHours === 6)?.value ?? null;
-    return { endMs, precipMm: over(1, 8), snowFrac: over(1, 195), cloudPct: over(6, 1) };
+    // The gust is at the bin's end (template 4.0); TMAX is the six-hour maximum at 2 m (template 4.8).
+    const gustMs = fields.find((f) => f.category === 2 && f.parameter === 22 && f.template === 0 && f.forecastHour === h)?.value ?? null;
+    const cellM = fields.find((f) => f.category === 3 && f.parameter === 5 && f.template === 0)?.value ?? null;
+    return { endMs, precipMm: over(1, 8), snowFrac: over(1, 195), cloudPct: over(6, 1), tmaxK: over(0, 4), gustMs, cellM };
   } catch {
     return empty;
   }

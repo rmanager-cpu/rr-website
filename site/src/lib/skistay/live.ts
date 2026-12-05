@@ -42,7 +42,7 @@ export type Display = { banner: 'top' | 'bottom' | 'off'; home: boolean };
 export type SkiLive = {
   offers: LiveOffer[];
   today: TodayView | null;
-  /** the next eight days as lift tickets, today first; empty when the forecast doesn't answer */
+  /** the next fourteen days as lift tickets, today first; empty when the forecast doesn't answer */
   days: DayTicket[];
   snow: { inches: number; at: string } | null;
   display: Display;
@@ -97,18 +97,19 @@ export async function skiLive(opts: { weather?: boolean } = {}): Promise<SkiLive
   return { offers, today: w.view, days: w.days, snow: w.snow, display };
 }
 
-/** Today's headline, the eight tickets and the measured snow. Never throws: what doesn't answer comes back empty. */
+/** Today's headline, the two weeks of tickets and the measured snow. Never throws: what doesn't answer comes back empty. */
 async function weatherNow(today: string, withForecast: boolean) {
   const now = new Date();
   const [forecast, snow] = await Promise.all([
-    withForecast ? skiForecast(today, 9, { nowMs: now.getTime() }).catch(() => null) : null,
+    withForecast ? skiForecast(today, 15, { nowMs: now.getTime() }).catch(() => null) : null,
     snowReport(now.getTime()).catch(() => ({ depth: null, lastNight: null })),
   ]);
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', hour: '2-digit' }).format(now));
   const view = forecast ? todayView(forecast.days, { depth: snow.depth?.inches ?? null, lastNight: snow.lastNight }, hour) : null;
-  // Eight tickets, starting with the day the headline is about (tomorrow, once the lifts have closed).
+  // Two weeks of tickets (management, Dec 5), starting with the day the headline is about (tomorrow, once the
+  // lifts have closed): NWS for about the first week, NOAA GFS estimates after.
   const first = view?.when === 'tomorrow' ? 1 : 0;
-  const days: DayTicket[] = forecast ? dayTickets(forecast.days.slice(first, first + 8), snow.lastNight, today) : [];
+  const days: DayTicket[] = forecast ? dayTickets(forecast.days.slice(first, first + 14), snow.lastNight, today) : [];
   return { forecast, view, days, snow: snow.depth };
 }
 

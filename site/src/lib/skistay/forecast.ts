@@ -75,7 +75,8 @@ export async function skiForecast(from: string, days = 15, opts: { gfs?: boolean
     if (nwsDates.has(date)) {
       out.push({ date, lodge, ward, bluebird, source: 'nws', outlook: null, beyond: false });
     } else {
-      const outlook = gfs ? outlookDay(gfs.bins, date) : null;
+      // The high is moved up to the upper-mountain point, so it reads like the NWS tickets beside it.
+      const outlook = gfs ? outlookDay(gfs.bins, date, u ? elevationFt(u) : null) : null;
       out.push({ date, lodge: null, ward: null, bluebird: false, source: outlook ? 'gfs' : null, outlook, beyond: !outlook });
     }
   }

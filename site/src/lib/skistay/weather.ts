@@ -170,13 +170,23 @@ export function elevationFt(g: Grid): number | null {
 // water, the standard ratio; never raised to make a number look bigger).
 
 /** One six-hour GFS bin ending at `endMs`. */
-export type GfsBin = { endMs: number; precipMm: number | null; snowFrac: number | null; cloudPct: number | null };
+export type GfsBin = {
+  endMs: number; precipMm: number | null; snowFrac: number | null; cloudPct: number | null;
+  /** the bin's 2 m maximum temperature (kelvin) and the surface gust at its end (m/s), when NOMADS has them */
+  tmaxK?: number | null; gustMs?: number | null;
+  /** the model's ground height for its grid cell, metres (smoothed: well below the peaks) */
+  cellM?: number | null;
+};
 export type Outlook = {
   kind: 'snow' | 'mix' | 'dry';
   sky: 'clear' | 'some' | 'cloudy' | null;
   /** estimated inches of snow, about 4 PM to 4 AM and 4 AM to 4 PM Pacific, at 10:1 */
   nightIn: number;
   dayIn: number;
+  /** the day's high (°F), moved from the model cell's height up to `atFt`, and the cell's top gust (mph).
+   *  The gust is at the cell's smoothed ground, far calmer than a ridge: kept for reference, not for guests. */
+  hiF: number | null;
+  gust: number | null;
 };
 
 /** Snow-to-liquid ratio for GFS estimates: the standard 10:1. */
@@ -188,7 +198,10 @@ const snowIn = (bs: GfsBin[]) =>
  * The outlook for a ski date: its four bins from 4 PM the day before to 4 PM (Pacific, about), which are the
  * GFS bins ending at 06, 12, 18 and 24 UTC of that date. Null unless all four are there.
  */
-export function outlookDay(bins: GfsBin[], skiDate: string): Outlook | null {
+/** Air cools about 3.5 °F per 1,000 ft of climb: the standard rate, used to move the model's high up the hill. */
+export const LAPSE_F_PER_1000FT = 3.5;
+
+export function outlookDay(bins: GfsBin[], skiDate: string, atFt: number | null = null): Outlook | null {
   const day = Date.parse(`${skiDate}T00:00:00Z`);
   const want = [6, 12, 18, 24].map((h) => day + h * HOUR);
   const got = want.map((t) => bins.find((b) => b.endMs === t));
@@ -199,9 +212,19 @@ export function outlookDay(bins: GfsBin[], skiDate: string): Outlook | null {
   // Daytime sky: the bins ending 18 and 24 UTC (10 AM to 4 PM Pacific, about).
   const day2 = [got[2]!.cloudPct, got[3]!.cloudPct];
   const cloud = day2.every((c) => c !== null) ? ((day2[0] as number) + (day2[1] as number)) / 2 : null;
+  // Ski-day high and gust: the bins ending 18 and 24 UTC again (about 4 AM to 4 PM Pacific for the high).
+  const maxOf = (xs: (number | null | undefined)[]) => { const v = xs.filter((x): x is number => typeof x === 'number'); return v.length ? Math.max(...v) : null; };
+  const tK = maxOf([got[2]!.tmaxK, got[3]!.tmaxK]);
+  const cellFt = maxOf(got.map((b) => b!.cellM));
+  // No height to correct from or to, no high: the cell's own number runs warm for the upper mountain.
+  const hiF = tK === null || cellFt === null || atFt === null ? null
+    : Math.round((tK - 273.15) * 1.8 + 32 - (LAPSE_F_PER_1000FT * (atFt - cellFt / 0.3048)) / 1000);
+  const gMs = maxOf([got[2]!.gustMs, got[3]!.gustMs]);
   return {
     kind,
     sky: cloud === null ? null : cloud <= 30 ? 'clear' : cloud <= 70 ? 'some' : 'cloudy',
+    hiF,
+    gust: gMs === null ? null : Math.round(gMs * 2.23694),
     nightIn: snowIn([got[0]!, got[1]!]),
     dayIn: snowIn([got[2]!, got[3]!]),
   };

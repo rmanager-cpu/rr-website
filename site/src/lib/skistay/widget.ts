@@ -124,7 +124,8 @@ export type DayTicket = {
   total: number;
   sky: Sky | null;
   mood: Mood;
-  /** the high and the top gust on the upper mountain in ski hours (NWS days only) */
+  /** the high and the top gust in ski hours on the upper mountain: NWS; on estimate days the GFS high moved up
+   *  to the same height, and no gust (the model's is at its smoothed ground, too calm for the ridge) */
   hiF: number | null;
   gust: number | null;
   /** our estimate from NOAA's long-range GFS model, not the NWS forecast */
@@ -154,7 +155,7 @@ export function dayTickets(days: ForecastDay[], lastNight: number | null, today:
         : o.sky === 'clear' ? 'Sunny' : o.sky === 'some' ? 'Partly sunny' : o.sky === 'cloudy' ? 'Cloudy' : null;
       const mood: Mood = o.nightIn >= POWDER.freshIn || o.dayIn >= POWDER.fallingIn ? 'powder'
         : sky === 'Sunny' || sky === 'Partly sunny' ? 'sunny' : 'cruiser';
-      out.push({ date: d.date, night: o.nightIn, day: o.dayIn, total: r1(o.nightIn + o.dayIn), sky, mood, hiF: null, gust: null, est: true, stamp });
+      out.push({ date: d.date, night: o.nightIn, day: o.dayIn, total: r1(o.nightIn + o.dayIn), sky, mood, hiF: o.hiF ?? null, gust: null, est: true, stamp });
     }
   });
   return out;

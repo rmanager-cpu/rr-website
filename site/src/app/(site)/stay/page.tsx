@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
-import { SkiStayStrip } from '@/components/SkiStayStrip';
 import { Lines } from '@/components/fl/Lines';
 import { homePhotos, photos } from '@/content/photos';
 import { business, hours, lodging } from '@/content/site';
@@ -30,7 +29,7 @@ const GALLERY = [photos.kingRoom, photos.balconyChairs, photos.roomBearQuilt, ph
 
 const DOORS = [
   { href: '/stay/rooms', title: 'Rooms', photo: photos.roomPlaidQuilt, line: 'Every room type, with photos and live rates for your dates.' },
-  { href: '/stay/packages', title: 'Packages', photo: photos.heroNight, line: 'Ski all day, sleep by the river.' },
+  { href: '/stay/packages', title: 'Packages', photo: photos.heroNight, line: 'Lift ticket deals, every day you stay.' },
   { href: '/stay/guest-info', title: 'Guest info', photo: homePhotos.entrance, line: 'Check-in, dogs, parking and the rest.' },
 ];
 
@@ -49,7 +48,16 @@ export default function StayPage() {
       ),
     },
     { title: <>Where <em>we are</em></>, body: <>On the Truckee, at the bottom of Alpine Meadows Road, a few minutes from Palisades Tahoe and Lake Tahoe.</> },
-    { title: <>Ski <em>packages</em></>, body: <>Stay tuned. They post once Palisades Tahoe sets its prices and opening day.</> },
+    {
+      // Lift ticket deals live here, not in a band of their own (management, Dec 5); the rack is on Packages.
+      title: <>Lift ticket <em>deals</em></>,
+      body: (
+        <>
+          Every day you stay, our Palisades Tahoe promo code takes money off your lift tickets.{' '}
+          <Link className="text-link" href="/stay/packages#ski-deal">See the week</Link>
+        </>
+      ),
+    },
   ];
 
   return (
@@ -71,9 +79,6 @@ export default function StayPage() {
           </div>
         </div>
       </section>
-
-      {/* Lift ticket deals: the package when one is live, the promo code every other day; leads to the rack on Packages */}
-      <SkiStayStrip />
 
       <section className="section section--snow sty-intro" aria-labelledby="lodge-h">
         <div className="container">

@@ -32,7 +32,7 @@ type Stay = { o: LiveOffer; d: LiveDate };
 /** The picked day in a sentence: its snow or its sky, then the high and the top gust. */
 function dayLine(t: DayTicket): string {
   const snow = t.total > 0 ? `${t.est ? 'About ' : ''}${t.total}″ of new snow${t.mood === 'bluebird' ? ' under a blue sky' : ''}.` : DRY_DAY[t.mood];
-  const facts = [t.hiF !== null ? `High ${t.hiF}°` : null, t.gust !== null ? `gusts ${t.gust}` : null].filter(Boolean).join(', ');
+  const facts = [t.hiF !== null ? `High ${t.est ? 'about ' : ''}${t.hiF}°` : null, t.gust !== null ? `gusts ${t.gust}` : null].filter(Boolean).join(', ');
   return [snow, facts ? `${facts}.` : null, t.est ? 'Our estimate, this far out.' : null].filter(Boolean).join(' ');
 }
 
@@ -148,7 +148,7 @@ export function SkiWidget({ data }: { data: SkiLive }) {
         <p className="skw-foot">
           {day && <>
             Each ticket: new snow from 6 PM the night before (dark) through the ski day (light), the day&apos;s high and the top gust, from the National
-            Weather Service forecast for the upper mountain{data.days.some((d) => d.est) ? '; a ticket marked "estimate" is ours, from NOAA’s GFS model at 10 inches of snow per inch of water' : ''}.
+            Weather Service forecast for the upper mountain{data.days.some((d) => d.est) ? '; a ticket with a dashed edge is our estimate from NOAA’s GFS model (snow at 10 inches per inch of water; its high moved up to the upper mountain)' : ''}.
             Last night&apos;s snow and the snow on the ground are measured at the USDA&apos;s Squaw Valley G.C. SNOTEL station, at 8,010 ft.{' '}
           </>}
           {data.offers.length > 0 && <>Package ski days are the days between check-in and check-out. </>}

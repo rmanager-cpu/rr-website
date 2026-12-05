@@ -71,12 +71,19 @@ test('GFS outlook: one line a day, snow/mix/dry from four bins, nothing when a b
   const { outlookDay } = await import('../src/lib/skistay/weather.ts');
   const H = 3_600_000, d = Date.parse('2026-12-14T00:00:00Z');
   const bin = (h, precipMm, snowFrac, cloudPct) => ({ endMs: d + h * H, precipMm, snowFrac, cloudPct });
-  assert.deepEqual(outlookDay([bin(6, 6, 1, 90), bin(12, 4, 1, 90), bin(18, 0, 0, 90), bin(24, 0, 0, 80)], '2026-12-14'), { kind: 'snow', sky: 'cloudy', nightIn: 3.9, dayIn: 0 });
-  assert.deepEqual(outlookDay([bin(6, 3, 0, 50), bin(12, 0, 0, 40), bin(18, 0, 0, 20), bin(24, 0, 0, 10)], '2026-12-14'), { kind: 'mix', sky: 'clear', nightIn: 0, dayIn: 0 });
-  assert.deepEqual(outlookDay([bin(6, 0.2, 0, 50), bin(12, 0, 0, 40), bin(18, 0, 0, 50), bin(24, 0, 0, 60)], '2026-12-14'), { kind: 'dry', sky: 'some', nightIn: 0, dayIn: 0 });
+  assert.deepEqual(outlookDay([bin(6, 6, 1, 90), bin(12, 4, 1, 90), bin(18, 0, 0, 90), bin(24, 0, 0, 80)], '2026-12-14'), { kind: 'snow', sky: 'cloudy', nightIn: 3.9, dayIn: 0, hiF: null, gust: null });
+  assert.deepEqual(outlookDay([bin(6, 3, 0, 50), bin(12, 0, 0, 40), bin(18, 0, 0, 20), bin(24, 0, 0, 10)], '2026-12-14'), { kind: 'mix', sky: 'clear', nightIn: 0, dayIn: 0, hiF: null, gust: null });
+  assert.deepEqual(outlookDay([bin(6, 0.2, 0, 50), bin(12, 0, 0, 40), bin(18, 0, 0, 50), bin(24, 0, 0, 60)], '2026-12-14'), { kind: 'dry', sky: 'some', nightIn: 0, dayIn: 0, hiF: null, gust: null });
   assert.equal(outlookDay([bin(6, 0, 0, 0), bin(12, 0, 0, 0), bin(18, 0, 0, 0)], '2026-12-14'), null);
   // 10:1, never more: 12.7 mm of water, half of it snow, in the day bins is 2.5"
   assert.equal(outlookDay([bin(6, 0, 0, 0), bin(12, 0, 0, 0), bin(18, 12.7, 0.5, 90), bin(24, 0, 0, 90)], '2026-12-14').dayIn, 2.5);
+  // The ski-day high and gust come from the two day bins (272.04 K is 30 F, 11 m/s is 25 mph; the night bins
+  // don't count), and the high is moved up: a 1,828.8 m (6,000 ft) cell to 8,000 ft is 7 F cooler.
+  const hb = (h, tmaxK, gustMs) => ({ ...bin(h, 0, 0, 10), tmaxK, gustMs, cellM: 1828.8 });
+  const days = [hb(6, 280, 30), hb(12, 275, 30), hb(18, 270.37, 6), hb(24, 272.04, 11)];
+  const o = outlookDay(days, '2026-12-14', 8000);
+  assert.equal(o.hiF, 23); assert.equal(o.gust, 25);
+  assert.equal(outlookDay(days, '2026-12-14').hiF, null); // no height to move it to, no high
 });
 
 test('GRIB2 reader: simple packing, periods, and skips what it cannot read', async () => {

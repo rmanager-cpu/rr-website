@@ -19,7 +19,7 @@
 /* The rack. Every ticket is a button: its bar is that day's new snow, its tag says how you get lift tickets. */
 .skw-band__head { margin: 0; padding: 26px 28px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 15.5px; line-height: 1.45; color: var(--tk-paper); }
 .skw-band__head b { font: 900 30px/1 var(--font-ticket), var(--font-sans), sans-serif; text-transform: uppercase; letter-spacing: 0.02em; color: var(--tk-yellow); }
-.skw-rail { --bar: 60px; display: grid; grid-template-columns: repeat(8, minmax(116px, 1fr)); gap: 16px; padding: 26px 28px 30px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.skw-rail { --bar: 60px; display: grid; grid-template-columns: repeat(7, minmax(116px, 1fr)); gap: 16px; padding: 26px 28px 30px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .skw-rail::-webkit-scrollbar { display: none; }
 .skw-tkt { --tc: var(--tk-mustard); --tf: var(--tk-ink); position: relative; display: block; min-width: 0; padding: 0; border: 0; background: none; color: var(--tk-ink); text-align: center; font: inherit; cursor: pointer;
   transform: rotate(var(--tilt, 0deg)); transition: transform 0.35s var(--ease, ease); filter: drop-shadow(4px 4px 0 var(--tk-ink)); scroll-snap-align: center; }
@@ -167,17 +167,10 @@
 .skw-rail--mini .skw-wide { display: none; }
 .skw-rail--mini .skw-narrow { display: inline; }
 
-/* Stay-page strip (components/SkiStayStrip.tsx): one long cream ticket with a coupon on it. */
-.skw-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; padding: 20px 26px; background: var(--tk-card); color: var(--tk-ink);
-  border: 2.5px solid var(--tk-ink); border-radius: 12px; box-shadow: 4px 4px 0 var(--tk-ink); }
-.skw-strip p { flex: 999 1 320px; min-width: 0; margin: 0; font-size: 16px; line-height: 1.5; color: var(--tk-ink); }
-.skw-strip .btn { border: 2.5px solid var(--tk-ink); }
-.skw-strip .btn:hover { background: var(--tk-ink); border-color: var(--tk-ink); color: var(--tk-card); }
 @media (max-width: 760px) {
   .skw-home { grid-template-columns: minmax(0, 1fr); padding: 20px 16px 22px; border-radius: 16px; }
   .skw-rail--mini { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; padding: 0; }
-  .skw-home .btn, .skw-strip .btn { width: 100%; }
-  .skw-strip { padding: 18px 16px; }
+  .skw-home .btn { width: 100%; }
 }
 
 /* Deal banner (components/SkiBanner.tsx): navy strip, fixed under the header or along the bottom. */

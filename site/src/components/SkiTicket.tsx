@@ -64,7 +64,7 @@ export function TicketFace({ x, deal }: { x: DayTicket; deal: boolean }) {
       <span className="skw-tkt__stub">
         <b>{x.total > 0 ? `${x.est ? '~' : ''}${x.total}″ new` : MOOD_WORD[x.mood]}</b>
         <small>
-          {x.hiF !== null ? `${x.hiF}°` : x.gust === null ? (x.est ? 'estimate' : ' ') : null}
+          {x.hiF !== null ? `${x.est ? '~' : ''}${x.hiF}°` : x.gust === null ? (x.est ? 'estimate' : ' ') : null}
           {x.gust !== null && <span className={x.hiF !== null ? 'skw-wide' : undefined}>{x.hiF !== null ? ' · ' : ''}gusts {x.gust}</span>}
         </small>
         <em className={deal ? 'skw-tkt__how skw-tkt__how--pkg' : 'skw-tkt__how'}>
