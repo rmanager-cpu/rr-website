@@ -69,8 +69,19 @@ button.skw-tkt:focus-visible { outline: 3px solid var(--tk-mustard); outline-off
 .skw-tkt__stamp { position: absolute; left: 50%; top: 116px; z-index: 3; font: 900 17px/1 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
   color: var(--tk-red); border: 2.5px solid var(--tk-red); border-radius: 5px; padding: 4px 6px 2px; background: rgba(255, 250, 240, 0.93); transform: translateX(-50%) rotate(-7deg); }
 .skw-tkt__stamp--deal { background: #fff3c9; }
-.skw-band__note { margin: 0; padding: 0 24px 14px; font-size: 14.5px; color: var(--tk-paper); }
-.skw-band__note b { font: 800 17px/1 var(--font-ticket), var(--font-sans), sans-serif; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tk-mustard); margin-right: 6px; }
+/* How you get lift tickets that day: the package's own (solid, yellow) or the promo code (a dashed coupon). */
+.skw-tkt__how { display: block; width: fit-content; margin: 7px auto 0; padding: 3px 6px 2px; border: 1.5px dashed var(--tk-ink); border-radius: 4px;
+  font: 800 12px/1 var(--font-ticket), var(--font-sans), sans-serif; font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+.skw-tkt__how--pkg { border-style: solid; background: var(--tk-ink); color: #ffe9a8; }
+.skw-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; padding: 0 24px 18px; }
+.skw-way { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border-radius: 10px; background: var(--tk-card); color: var(--tk-ink); border: 2.5px solid var(--tk-ink); }
+.skw-way p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+.skw-way b { font-weight: 800; }
+.skw-way__tag { flex: none; margin-top: 1px; padding: 5px 8px 3px; border-radius: 5px; font: 800 15px/1 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+.skw-way--pkg { background: #ffe9a8; }
+.skw-way--pkg .skw-way__tag { background: var(--tk-ink); color: #ffe9a8; }
+.skw-way--code { border-style: dashed; }
+.skw-way--code .skw-way__tag { border: 1.5px dashed var(--tk-ink); }
 .skw-foot { margin: 0; padding: 0 24px 18px; font-size: 11.5px; line-height: 1.5; color: rgba(244, 239, 228, 0.72); }
 @media (prefers-reduced-motion: reduce) { .skw-tkt, .skw-tkt__stub { transition: none; } }
 
@@ -116,7 +127,8 @@ button.skw-tkt:focus-visible { outline: 3px solid var(--tk-mustard); outline-off
   .skw-band__head { padding: 36px 16px 0; }
   .skw-band__head b { font-size: 26px; }
   .skw-rail { grid-template-columns: repeat(8, 124px); gap: 14px; padding: 20px 16px 24px; }
-  .skw-band__note, .skw-foot { padding-left: 16px; padding-right: 16px; }
+  .skw-ways, .skw-foot { padding-left: 16px; padding-right: 16px; }
+  .skw-way { flex-direction: column; gap: 8px; }
 }
 @media (max-width: 760px) {
   .skw-book { grid-template-columns: 1fr; padding: 16px; }

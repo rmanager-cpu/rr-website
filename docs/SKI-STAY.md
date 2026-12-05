@@ -155,9 +155,13 @@ cheerful. `widget.ts` (pure, tested) picks one of four moods, each with a headli
   before under ski day; 12" fills it) or a sun on a dry day, the sky, the high and the top gust. Ski days a
   live deal covers are stamped "Ski & Stay"; tapping one picks that stay in the deal card. The strip starts
   today, or tomorrow once the lifts close, and the first ticket is stamped with which.
-- A line under the tickets tells guests on other days about the discounted lift tickets for lodge guests. Its
-  wording is a draft until management confirms what to promise and how guests get the code (the code itself
-  never goes on the page).
+- Two ways to get lift tickets, kept visibly apart (management, Dec 4). **The package**: stamped days; one
+  set price for the room and real lift tickets handed over at check-in ("Tickets included" on the ticket).
+  **The promo code**: every other day; guests book any room, get our Palisades promo code and buy their own
+  discounted tickets online ("Promo code" on the ticket, in a dashed coupon). Both are explained in two cards
+  under the tickets. The code itself never goes on the page. Still to confirm with management: how guests get
+  the code, whether it has blackout dates, and whether to state the size of the discount.
+- Don't call the booking link's `skistay` code a "code" in guest copy: it would be confused with the promo code.
 - Then the deal card, cut like a lift ticket, with a date button per arrival. Each button and the card carry a
   small mark for that stay's first ski day when the NWS forecast reaches it.
 - **All in** = BookingCenter's live room total with tax for the cheapest open room type on the offer, plus the

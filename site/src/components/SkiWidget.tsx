@@ -10,7 +10,12 @@ import './ski-widget.css';
 // The Ski & Stay widget on /stay/packages: a picture of the day (SkiScene) with last night's snow, today's sky
 // and snowfall, the wind and the snowpack; then eight days as tear-off lift tickets (each with its snow as a
 // bar, the high and the wind; Ski & Stay days are stamped and pick that stay); then the deal with an all-in
-// price for each arrival date. Data comes from lib/skistay/live.ts at render; this part only switches dates.
+// price for each arrival date.
+//
+// Two ways to get lift tickets, kept visibly apart (management, Dec 4): the PACKAGE (stamped days: one set
+// price for the room and real tickets handed over at check-in) and the PROMO CODE (every other day: guests buy
+// their own tickets online with our Palisades code). Every ticket says which one it is. The code itself is
+// never printed here. Data comes from lib/skistay/live.ts at render; this part only switches dates.
 // The weather is never bad here: see lib/skistay/widget.ts for the moods and their words. The tickets borrow
 // the look of the "Lift Ticket" site concept (management, Dec 4), so they bring their own poster typeface.
 
@@ -50,7 +55,7 @@ function Tickets({ days, deals, stay, onPick }: { days: DayTicket[]; deals: Map<
     <div className="skw-band">
       <p className="skw-band__head">
         <b>{days.length === 8 ? 'Eight days, eight lift tickets.' : 'The days ahead.'}</b>
-        {deals.size > 0 && <span>The stamped ones are Ski &amp; Stay days. Tear one off.</span>}
+        {deals.size > 0 && <span>The stamped ones are Ski &amp; Stay package days. Tear one off.</span>}
       </p>
       <div className="skw-rail" role="group" aria-label="Snow and weather, day by day">
         {days.map((t) => {
@@ -77,6 +82,7 @@ function Tickets({ days, deals, stay, onPick }: { days: DayTicket[]; deals: Map<
               <span className="skw-tkt__stub">
                 <b>{t.total > 0 ? `${t.est ? '~' : ''}${t.total}″ new` : MOOD_WORD[t.mood]}</b>
                 <small>{facts || ' '}</small>
+                <em className={to ? 'skw-tkt__how skw-tkt__how--pkg' : 'skw-tkt__how'}>{to ? 'Tickets included' : 'Promo code'}</em>
               </span>
               {stamp && <span className={`skw-tkt__stamp${to ? ' skw-tkt__stamp--deal' : ''}`}>{stamp}</span>}
             </>
@@ -86,7 +92,18 @@ function Tickets({ days, deals, stay, onPick }: { days: DayTicket[]; deals: Map<
             : <div key={t.date} className={cls}>{body}</div>;
         })}
       </div>
-      <p className="skw-band__note"><b>Any other day:</b> lodge guests still get discounted Palisades Tahoe lift tickets. Ask us for the code when you book.</p>
+      <div className="skw-ways">
+        {deals.size > 0 && (
+          <div className="skw-way skw-way--pkg">
+            <span className="skw-way__tag">Tickets included</span>
+            <p><b>The Ski &amp; Stay package.</b> Stamped days. One price covers the room and your lift tickets: real tickets, in your hand at check-in.</p>
+          </div>
+        )}
+        <div className="skw-way skw-way--code">
+          <span className="skw-way__tag">Promo code</span>
+          <p><b>Every other day.</b> Book any room and ask us for our Palisades Tahoe promo code. You buy your own lift tickets online, at a discount.</p>
+        </div>
+      </div>
       <p className="skw-foot">
         Each ticket: new snow from 6 PM the night before (dark) through the ski day (light), the day&apos;s high and the top gust, from the National
         Weather Service forecast for the upper mountain{days.some((d) => d.est) ? '; a ticket marked "estimate" is ours, from NOAA’s GFS model at 10 inches of snow per inch of water' : ''}.
@@ -124,7 +141,7 @@ function Book({ o, sel, onPick }: { o: LiveOffer; sel: number | null; onPick: (i
       <div className="skw-price">
         {q ? (
           <>
-            <span className="lbl">All in</span>
+            <span className="lbl">Package price, all in</span>
             <b>{usd(q.allInCents)}</b>
             <small>Room {usd(q.roomCents)} with tax + {tickets}</small>
             <small>Live price from our booking system{q.depositCents !== null ? ` · ${usd(q.depositCents)} deposit to book` : ''}</small>
@@ -135,7 +152,7 @@ function Book({ o, sel, onPick }: { o: LiveOffer; sel: number | null; onPick: (i
         <a className="btn" href={d.href}>Book {range(d.arrival, d.checkOut)}</a>
       </div>
       <p className="skw-fine">
-        The deal code is already applied on the booking page. {o.guestsPerRoom === 2 ? 'Maximum two overnight guests per room.' : 'For one guest.'} Ski days are the days between check-in and check-out.
+        The booking page opens with this package already picked. Your lift tickets are real ones, waiting at the front desk: no promo code needed. {o.guestsPerRoom === 2 ? 'Maximum two overnight guests per room.' : 'For one guest.'} Ski days are the days between check-in and check-out.
       </p>
     </div>
   );
