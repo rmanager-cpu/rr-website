@@ -5,6 +5,9 @@
 // The season is the season of the ARRIVAL date. Dates are 'YYYY-MM-DD' calendar days in Tahoe; no clocks or
 // time zones are involved. A date outside the table below gets no answer (`known: false`), and the page falls
 // back to BookingCenter's own policy text. Add the next season here before its dates go on sale.
+//
+// Confirmed by management (Dec 5, 2026): the last refundable day is 8 days out in peak season (4 off-season),
+// and holidays (Christmas, Presidents' week and the like) follow the peak rule, with no separate holiday terms.
 
 export type Season = 'peak' | 'off';
 
