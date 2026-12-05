@@ -1,4 +1,5 @@
 import 'server-only';
+import { request } from 'node:https';
 import { gunzipSync } from 'node:zlib';
 import { parseAvailability, type Availability } from './parse';
 
@@ -84,15 +85,31 @@ async function askBookingCenter(c: Config, q: StayQuery): Promise<string> {
     `<RoomStayCandidates><RoomStayCandidate Quantity="1"><GuestCounts IsPerRoom="false"><GuestCount AgeQualifyingCode="10" Count="${q.guests}"/></GuestCounts></RoomStayCandidate></RoomStayCandidates>` +
     `<HotelSearchCriteria><Criterion><HotelRef ChainCode="BC" HotelCode="${esc(c.site)}" AgentCode="BC"/></Criterion></HotelSearchCriteria>` +
     `</AvailRequestSegment></AvailRequestSegments></parameters></OTA_HotelAvailRQ></soap:Body></soap:Envelope>`;
-  const res = await fetch(`${c.base}hotel_availability.php`, {
-    method: 'POST',
-    cache: 'no-store',
-    headers: { 'Content-Type': 'text/xml; charset=utf-8', SOAPAction: 'www.bookingcenter.com/xml:HotelAvailIn', 'Accept-Encoding': 'identity' },
-    body,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+  const res = await post(`${c.base}hotel_availability.php`, {
+    'Content-Type': 'text/xml; charset=utf-8', SOAPAction: 'www.bookingcenter.com/xml:HotelAvailIn', 'Accept-Encoding': 'identity',
+  }, body);
+  if (res.status < 200 || res.status > 299) throw new Error(`BookingCenter availability answered ${res.status}`);
+  return replyText(res.raw);
+}
+
+/**
+ * One POST, made with Node's own https rather than fetch. Next.js watches fetch: an uncached fetch inside a page
+ * that rebuilds every few minutes (Packages, the ski banner) makes the rebuild fail, so the old page kept
+ * showing and a newly published ski package never appeared (Dec 5, 2026). Freshness is our own cache's job
+ * (CACHE_MS); routes that must be fresh every time are force-dynamic. Errors never carry the body, so never the key.
+ */
+function post(url: string, headers: Record<string, string>, body: string): Promise<{ status: number; raw: Buffer }> {
+  return new Promise((resolve, reject) => {
+    const req = request(url, { method: 'POST', headers: { ...headers, 'Content-Length': String(Buffer.byteLength(body)) } }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (chunk: Buffer) => chunks.push(chunk));
+      res.on('end', () => { clearTimeout(timer); resolve({ status: res.statusCode ?? 0, raw: Buffer.concat(chunks) }); });
+      res.on('error', (e) => { clearTimeout(timer); reject(e); });
+    });
+    const timer = setTimeout(() => req.destroy(new Error('BookingCenter availability took too long')), TIMEOUT_MS);
+    req.on('error', (e) => { clearTimeout(timer); reject(e); });
+    req.end(body);
   });
-  if (!res.ok) throw new Error(`BookingCenter availability answered ${res.status}`);
-  return replyText(Buffer.from(await res.arrayBuffer()));
 }
 
 export type StayQuery = { checkIn: string; checkOut: string; guests: number };
