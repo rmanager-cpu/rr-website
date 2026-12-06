@@ -7,6 +7,7 @@ import { classicFonts } from '@/components/menus/classicFonts';
 import { SiteHeader } from '@/components/SiteHeader';
 import { photos } from '@/content/photos';
 import { business } from '@/content/site';
+import { takeout } from '@/content/takeout';
 import { breadcrumbSchema, JsonLd } from '@/lib/schema';
 import { listMenus } from '@/lib/menus/store';
 
@@ -64,6 +65,25 @@ export default async function MenusIndex() {
           </div>
         </div>
       </section>
+
+      {takeout.on && (
+        <section className="section section--snow" aria-labelledby="togo-h">
+          <div className="container container--narrow center">
+            <div className="section-head section-head--center" style={{ marginBottom: 0 }}>
+              <p className="label label--accent" data-reveal>Takeout &amp; delivery</p>
+              <Lines id="togo-h" className="display-l" lines={['Staying in?', <em key="t">We deliver.</em>]} />
+              <p className="lede" data-reveal data-reveal-delay="150">
+                Order online for pickup or delivery, nightly from {takeout.opensLabel}. Delivery from ${takeout.deliveryFrom}.
+              </p>
+              <div className="btn-row" style={{ justifyContent: 'center' }} data-reveal data-reveal-delay="250">
+                <a href={takeout.orderUrl} className="btn">Order takeout or delivery</a>
+                <Link href="/dine/menus/order" className="btn btn--ghost">How it works</Link>
+              </div>
+              <p className="small" data-reveal data-reveal-delay="300">{takeout.finePrint}</p>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="section section--dark mn-last" aria-labelledby="menus-last-h">
         <div className="container container--narrow center">

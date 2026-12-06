@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/content/site';
+import { takeout } from '@/content/takeout';
 import { listPages } from '@/lib/events/store';
 import { dishHasPage, listMenus } from '@/lib/menus/store';
 
-// Indexable pages only: placeholders (Wine, Order online, Spaces, empty event pages) are left out until
-// they have content, matching their noindex tags.
+// Indexable pages only: placeholders (Wine, Spaces, empty event pages, and Order online while takeout is off)
+// are left out until they have content, matching their noindex tags.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const fixed: [string, number, MetadataRoute.Sitemap[number]['changeFrequency']][] = [
@@ -16,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ['/stay/guest-info', 0.7, 'monthly'],
     ['/dine', 0.9, 'weekly'],
     ['/dine/menus', 0.9, 'weekly'],
+    ...(takeout.on ? [['/dine/menus/order', 0.7, 'monthly'] as [string, number, 'monthly']] : []),
     ['/dine/happening', 0.8, 'daily'],
     ['/celebrate', 0.9, 'monthly'],
     ['/celebrate/weddings', 0.8, 'monthly'],
