@@ -8,7 +8,8 @@
 
 export type GroupRoom = { code: string; name: string; unitsLeft: number; sleeps: number; beforeTax: number; afterTax: number; deposit: number | null };
 export type Mix = Record<string, number>;
-export type MixTotal = { rooms: number; beforeTax: number; taxes: number; afterTax: number; deposits: number; depositsKnown: boolean };
+/** deposits: before tax, as BookingCenter quotes them. depositsWithTax: what the desk charges (one night plus tax). */
+export type MixTotal = { rooms: number; beforeTax: number; taxes: number; afterTax: number; deposits: number; depositsWithTax: number; depositsKnown: boolean };
 
 export const GROUP_MIN = 2;
 export const GROUP_MAX = 19; // every room in the lodge
@@ -42,7 +43,7 @@ export function cleanMix(rooms: GroupRoom[], mix: Mix): Mix {
 }
 
 export function mixTotal(rooms: GroupRoom[], mix: Mix): MixTotal {
-  let count = 0, before = 0, after = 0, deposits = 0, depositsKnown = true;
+  let count = 0, before = 0, after = 0, deposits = 0, withTax = 0, depositsKnown = true;
   for (const r of rooms) {
     const n = mix[r.code] ?? 0;
     if (n <= 0) continue;
@@ -50,8 +51,13 @@ export function mixTotal(rooms: GroupRoom[], mix: Mix): MixTotal {
     before += n * r.beforeTax;
     after += n * r.afterTax;
     if (r.deposit === null) depositsKnown = false;
-    else deposits += n * r.deposit;
+    else {
+      deposits += n * r.deposit;
+      // One night plus tax, per room, as lib/bookingcenter/deposit-policy.ts depositWithTax (kept import-free so
+      // node --test can load this file directly).
+      withTax += n * (r.beforeTax > 0 ? Math.round(r.deposit * (r.afterTax / r.beforeTax) * 100) / 100 : r.deposit);
+    }
   }
   const cents = (x: number) => Math.round(x * 100) / 100;
-  return { rooms: count, beforeTax: cents(before), taxes: cents(after - before), afterTax: cents(after), deposits: cents(deposits), depositsKnown };
+  return { rooms: count, beforeTax: cents(before), taxes: cents(after - before), afterTax: cents(after), deposits: cents(deposits), depositsWithTax: cents(withTax), depositsKnown };
 }

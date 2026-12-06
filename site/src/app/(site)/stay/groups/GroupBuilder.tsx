@@ -126,11 +126,12 @@ export function GroupBuilder() {
               <div className="gb-totals__all"><dt>Total</dt><dd>{money(total.afterTax)}</dd></div>
               {total.depositsKnown && total.rooms > 0 && (
                 <>
-                  <div><dt>Deposit at booking</dt><dd>{money(total.deposits)}</dd></div>
-                  <div><dt>At the lodge</dt><dd>{money(Math.round((total.afterTax - total.deposits) * 100) / 100)}</dd></div>
+                  <div><dt>Deposit at booking, one night plus tax</dt><dd>{money(total.depositsWithTax)}</dd></div>
+                  <div><dt>At the lodge</dt><dd>{money(Math.round((total.afterTax - total.depositsWithTax) * 100) / 100)}</dd></div>
                 </>
               )}
             </dl>
+            {total.depositsKnown && total.rooms > 0 && <p className="planner__note">Checkout lists the deposit before tax ({money(total.deposits)}).</p>}
             {total.rooms > 0 && refund && <p className="planner__note gb-refund">{refund}</p>}
             <p className="planner__note">
               Live from our booking system, checked {new Date(answer.checkedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' })}. Nothing is held until you book.

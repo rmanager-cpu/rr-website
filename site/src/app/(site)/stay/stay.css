@@ -158,3 +158,4 @@ html.fl-motion .sty-curtain .sty-curtain__morning { opacity: 0; }
 .paid-when span { color: var(--muted); }
 .paid-when b { color: var(--fg); }
 .paid-when .paid-when__refund { display: block; margin-top: 4px; color: var(--fg); }
+.paid-when .paid-when__note { display: block; color: var(--muted); }

@@ -66,6 +66,16 @@ export function depositTerms(checkIn: string, today: string): DepositTerms {
   return { known: true, season: s.season, seasonName: s.name, noticeDays, refundBy, refundableNow: today <= refundBy };
 }
 
+/**
+ * The deposit the lodge actually charges: one night plus tax. BookingCenter quotes the deposit BEFORE tax (its
+ * Payment page says "Rooms Deposit $200.00" for a $200 night), and the desk adds the tax when it charges the card
+ * (management, Dec 5, 2026). The tax rate is the room's own, read from its before- and after-tax totals.
+ */
+export function depositWithTax(depositBeforeTax: number, stayBeforeTax: number, stayAfterTax: number): number {
+  if (stayBeforeTax <= 0) return depositBeforeTax;
+  return Math.round(depositBeforeTax * (stayAfterTax / stayBeforeTax) * 100) / 100;
+}
+
 const shortDate = (iso: string) =>
   new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
 

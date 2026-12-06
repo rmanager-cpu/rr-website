@@ -90,5 +90,5 @@ test('group: the starting mix takes the lowest prices first and stops at the gro
 test('group: a mix is cleaned to what is open, and totals add up to the cent', () => {
   const mix = cleanMix(rooms, { KDVIEW: 5, BQ: 1, NOPE: 2, '2Q': -1 });
   assert.deepEqual(mix, { KDVIEW: 3, BQ: 1 });
-  assert.deepEqual(mixTotal(rooms, mix), { rooms: 4, beforeTax: 2420, taxes: 302.5, afterTax: 2722.5, deposits: 806.68, depositsKnown: true });
+  assert.deepEqual(mixTotal(rooms, mix), { rooms: 4, beforeTax: 2420, taxes: 302.5, afterTax: 2722.5, deposits: 806.68, depositsWithTax: 907.5, depositsKnown: true });
 });

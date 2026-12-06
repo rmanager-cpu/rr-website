@@ -1,7 +1,7 @@
 // node --test tests/deposit-policy.test.mjs  (Node 24 runs the .ts imports directly)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { depositLine, depositTerms, seasonOn } from '../src/lib/bookingcenter/deposit-policy.ts';
+import { depositLine, depositTerms, depositWithTax, seasonOn } from '../src/lib/bookingcenter/deposit-policy.ts';
 
 test('seasons: edges belong to the right season', () => {
   assert.equal(seasonOn('2026-12-10')?.season, 'off');
@@ -33,6 +33,12 @@ test('off-season: refundable until 4 days out', () => {
 
 test('the arrival night decides, even when the stay crosses into peak', () => {
   assert.equal(depositTerms('2026-12-09', '2026-11-01').season, 'off');
+});
+
+test("the deposit charged is one night plus the room's own tax", () => {
+  assert.equal(depositWithTax(200, 600, 675), 225); // the $200 King, 3 nights, 12.5% tax
+  assert.equal(depositWithTax(206.67, 620, 697.5), 232.5);
+  assert.equal(depositWithTax(200, 0, 0), 200);
 });
 
 test('dates the table does not cover get no answer', () => {

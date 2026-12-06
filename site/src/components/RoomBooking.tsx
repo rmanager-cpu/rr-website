@@ -8,7 +8,7 @@ import { business, lodging } from '@/content/site';
 import { minStayNights } from '@/lib/bookingcenter/parse';
 import { money, nightsLabel, useLiveRates, type LiveAnswer, type LiveRoom } from '@/components/booking/live';
 import { bookOnBookingCenter } from '@/components/booking/handoff';
-import { depositLine, depositTerms } from '@/lib/bookingcenter/deposit-policy';
+import { depositLine, depositTerms, depositWithTax } from '@/lib/bookingcenter/deposit-policy';
 
 function useStayDates() {
   const [today, setToday] = useState('');
@@ -253,7 +253,7 @@ function LivePart({ state, answer, checkIn, checkOut, code, guests, today, onStr
         <p className="live-rate__sub">
           {money(Math.round((room.beforeTax / answer.nights) * 100) / 100)} a night before tax · {room.unitsLeft === 1 ? 'last one' : `${room.unitsLeft} left`}
         </p>
-        <PaidWhen total={room.afterTax} deposit={room.deposit} checkIn={checkIn} today={today} />
+        <PaidWhen room={room} checkIn={checkIn} today={today} />
         <a
           href={bookingCenterUrl({ checkIn, checkOut, roomType: code })}
           className="btn btn--sm rb-room__go"
@@ -282,15 +282,18 @@ function LivePart({ state, answer, checkIn, checkOut, code, guests, today, onStr
   return <p className="live-rate__sub">Booked up for these nights.</p>;
 }
 
-/** What leaves the card when: BookingCenter's deposit at booking, the rest at the lodge, and the refund rule for
- *  these dates in one plain line. The figures match BookingCenter's Payment page (Rooms Deposit, Balance Due). */
-export function PaidWhen({ total, deposit, checkIn, today }: { total: number; deposit: number | null; checkIn: string; today: string }) {
-  if (deposit === null) return null;
+/** What leaves the card when: the deposit the desk charges (one night plus tax), the rest at the lodge, and the
+ *  refund rule for these dates in one plain line. BookingCenter's Payment page lists the deposit before tax, so
+ *  the note gives that figure too, and the two pages never seem to disagree. */
+export function PaidWhen({ room, checkIn, today }: { room: LiveRoom; checkIn: string; today: string }) {
+  if (room.deposit === null) return null;
+  const deposit = depositWithTax(room.deposit, room.beforeTax, room.afterTax);
   const refund = today ? depositLine(depositTerms(checkIn, today)) : null;
   return (
     <div className="paid-when">
-      <p><span>Deposit at booking</span> <b>{money(deposit)}</b></p>
-      <p><span>At the lodge</span> <b>{money(Math.round((total - deposit) * 100) / 100)}</b></p>
+      <p><span>Deposit at booking, one night plus tax</span> <b>{money(deposit)}</b></p>
+      <p><span>At the lodge</span> <b>{money(Math.round((room.afterTax - deposit) * 100) / 100)}</b></p>
+      <p className="paid-when__note">Checkout lists the deposit before tax ({money(room.deposit)}).</p>
       {refund && <p className="paid-when__refund">{refund}</p>}
     </div>
   );
