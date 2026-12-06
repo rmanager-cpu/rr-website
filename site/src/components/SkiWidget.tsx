@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { bookOnBookingCenter } from '@/components/booking/handoff';
 import type { LiveDate, LiveOffer, SkiLive } from '@/lib/skistay/live';
 import { inches, type DayTicket, type Mood } from '@/lib/skistay/widget';
 import { MON, TicketFace, W, ticketClass, ticketFont, wd, ymd } from './SkiTicket';
@@ -59,7 +60,19 @@ function StayRow({ o, d }: Stay) {
         ) : (
           <div><small>Room at our regular rate + {tickets}</small></div>
         )}
-        <a className="btn" href={d.href}>Book {stay}</a>
+        <a
+          className="btn"
+          href={d.href}
+          onClick={(e) => {
+            const c = d.cart;
+            if (!c) return; // no package plan: the link opens BookingCenter's results, as before
+            e.preventDefault();
+            bookOnBookingCenter({ checkIn: d.arrival, checkOut: d.checkOut, roomType: c.roomType, promo: c.promo, lines: [{ plan: c.plan, rooms: 1, adults: o.guestsPerRoom }] });
+          }}
+        >
+          Book {stay}
+        </a>
+        {d.cart && <small>Opens our secure checkout in a new tab.</small>}
       </div>
     </div>
   );

@@ -25,7 +25,11 @@ export type Quote = {
   allInCents: number;
   depositCents: number | null;
 };
-export type LiveDate = { arrival: string; checkOut: string; href: string; quote: Quote | null; /** the first ski day, when the forecast reaches it */ look: DayLook | null };
+/** What the Book button puts in BookingCenter's cart: the package plan for the cheapest open room type
+ *  (`<room>-<package>`, e.g. K-SKIK2), opened with the offer's promo code. Null when there's no live quote or the
+ *  offer has no MyPMS package; the button then falls back to the plain link. */
+export type LiveCart = { roomType: string; promo: string; plan: string };
+export type LiveDate = { arrival: string; checkOut: string; href: string; cart: LiveCart | null; quote: Quote | null; /** the first ski day, when the forecast reaches it */ look: DayLook | null };
 export type LiveOffer = {
   id: string;
   title: string;
@@ -80,8 +84,10 @@ export async function skiLive(opts: { weather?: boolean } = {}): Promise<SkiLive
     const dates = await Promise.all(arrivals.map(async (arrival) => {
       const checkOut = addDays(arrival, o.nights);
       const q = await quote(o.roomTypes, o.guestsPerRoom, arrival, checkOut, ticketsCents);
-      const href = bookingCenterUrl({ checkIn: arrival, checkOut, roomType: q?.roomCode ?? o.roomTypes[0], promo: o.promo.toLowerCase() });
-      return { arrival, checkOut, href, quote: q, look: null as DayLook | null };
+      const promo = o.promo.toLowerCase();
+      const href = bookingCenterUrl({ checkIn: arrival, checkOut, roomType: q?.roomCode ?? o.roomTypes[0], promo });
+      const cart: LiveCart | null = q && o.packageId ? { roomType: q.roomCode, promo, plan: `${q.roomCode}-${o.packageId}` } : null;
+      return { arrival, checkOut, href, cart, quote: q, look: null as DayLook | null };
     }));
     return {
       id: o.id, title: o.title, blurb: o.blurb, roomLabel: o.roomLabel, guestsPerRoom: o.guestsPerRoom, nights: o.nights,

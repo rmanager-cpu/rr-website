@@ -15,7 +15,8 @@ import { bookingCenterUrl } from '@/lib/bookingcenter';
 //   3. Watch for the moment their page arrives: reading the tab's address stops working once it's on
 //      bookingcenter.com. A fixed wait isn't enough; their page took 2.7 s in testing.
 //   4. Post the cart into that tab. It lands on Payment.
-// Tested in Chrome on Dec 5, 2026, with one room and with three room types. The field names are BookingCenter's,
+// Tested in Chrome on Dec 5, 2026, with one room and with three room types; Ski & Stay packages (plan
+// `<room>-<package>`, e.g. K-SKIK2, in a visit opened with promo=skistay) checked the same way on Dec 6. The field names are BookingCenter's,
 // not a published interface, so if they change, guests fall back to their Select Room step.
 //
 // Chrome sends BookingCenter's session cookie (no SameSite set) on our post only while it is under 2 minutes old.
@@ -31,8 +32,9 @@ const POLL_MS = 100;
 
 /** Opens BookingCenter in a new tab and fills its cart. Call it straight from a click handler. Returns false if
  *  the browser blocked the new tab, in which case this tab goes to BookingCenter's results instead. */
-export function bookOnBookingCenter(opts: { checkIn: string; checkOut: string; lines: CartLine[]; roomType?: string }): boolean {
-  const resultsUrl = bookingCenterUrl({ checkIn: opts.checkIn, checkOut: opts.checkOut, roomType: opts.roomType });
+export function bookOnBookingCenter(opts: { checkIn: string; checkOut: string; lines: CartLine[]; roomType?: string; promo?: string }): boolean {
+  // A package rate (Ski & Stay) only shows inside a visit opened with its promo code, so the code rides along.
+  const resultsUrl = bookingCenterUrl({ checkIn: opts.checkIn, checkOut: opts.checkOut, roomType: opts.roomType, promo: opts.promo });
   const lines = opts.lines.filter((l) => l.rooms > 0 && /^[A-Za-z0-9-]{1,40}$/.test(l.plan));
   const name = `rrbook${Math.floor(Math.random() * 1e9)}`;
   const tab = window.open('about:blank', name);
