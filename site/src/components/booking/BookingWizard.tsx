@@ -138,6 +138,21 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, onStretch }: Props
       </label>}
       {inventory?.test && <p role="status">BookingCenter test rates</p>}
       {failed && <p role="status">We couldn’t check the lift passes. <button type="button" className="wizard-copy" onClick={retry}>Check again</button></p>}
+      {/* The dog question comes first: ticking it narrows the room list to dog-friendly rooms (Alex, Dec 6 2026). */}
+      {inventory && <label className="wizard-check">
+        <input type="checkbox" checked={dog} onChange={(e) => {
+          setDogs(e.target.checked ? 1 : 0);
+          setCopied(false);
+          if (e.target.checked && selected && !facts?.dogFriendly) setCode('');
+        }} />
+        Bringing a dog?
+      </label>}
+      {inventory && dog && <label className="field">Dogs
+        <select value={dogs} onChange={(e) => { setDogs(Number(e.target.value)); setCopied(false); }}>
+          <option value={1}>1 dog</option><option value={2}>2 dogs</option>
+        </select>
+        <small>Showing dog-friendly rooms only.</small>
+      </label>}
       {rackOffer && failed ? null : rackOffer && offers && !eligible.length ? <p role="status">This package is no longer available for these nights. <a href="/stay#book">See room-only stays</a>.</p> :
         browse.kind === 'off' ? <p role="status">Live room prices are unavailable. <BookingCenterLink details={{ source: rackOffer ? 'rack' : 'rooms', releaseId: rackOffer?.id }} href={bookingCenterUrl({ checkIn, checkOut: departure, promo: rackOffer ? 'skistay' : undefined })}>Check dates on BookingCenter</BookingCenterLink>.</p> :
         browse.kind === 'invalid' ? <p role="status">Choose dates from today onward, for up to 30 nights.</p> :
@@ -174,21 +189,7 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, onStretch }: Props
           <small>Each pass covers one guest for {nights - 1} ski {nights === 2 ? 'day' : 'days'}. Pick up your passes at the front desk.</small>
         </label> : <p role="status">Lift tickets are no longer available for this stay.</p>)}
       </>}
-      {(selected || dog) && <label className="wizard-check">
-        <input type="checkbox" checked={dog} onChange={(e) => {
-          setDogs(e.target.checked ? 1 : 0);
-          setCopied(false);
-          if (e.target.checked && selected && !facts?.dogFriendly) setCode('');
-        }} />
-        Bringing a dog?
-      </label>}
-      {dog && <>
-        {!selected && rooms.length > 0 && <p role="status">Choose a dog-friendly room above to continue.</p>}
-        <label className="field">Dogs
-          <select value={dogs} onChange={(e) => { setDogs(Number(e.target.value)); setCopied(false); }}>
-            <option value={1}>1 dog</option><option value={2}>2 dogs</option>
-          </select>
-        </label>
+      {dog && selected && <>
         <p>Up to two dogs, $25 plus tax per night, arranged in advance. Add this note to <b>Special Requests</b> on BookingCenter.</p>
         <p className="wizard-note" id={dogNoteId}>{dogNote}</p>
         <button className="wizard-copy" type="button" onClick={async () => {
