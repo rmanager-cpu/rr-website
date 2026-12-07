@@ -70,7 +70,7 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, onStretch }: Props
   const [code, setCode] = useState('');
   const [guests, setGuests] = useState(2);
   const [wantsTickets, setWantsTickets] = useState(Boolean(rackOffer));
-  const [passChoice, setPassChoice] = useState<number | null>(null);
+  const [ticketChoice, setTicketChoice] = useState<number | null>(null);
   const [dogs, setDogs] = useState(0);
   const dog = dogs > 0;
   const dogNoteId = useId();
@@ -100,22 +100,22 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, onStretch }: Props
   const quote = adults === 1 ? inventory : currentAnswer(pricing, checkIn, departure, adults);
   const room = quote?.rooms.find((r) => r.code === selected?.code && r.unitsLeft > 0 && capacity(r) >= adults);
   const offer = eligible.find((o) => selected && o.release.tiers[nights].packageMap[selected.code]);
-  const ski = wantsTickets && selected ? skiCart(offer, selected.code, nights, adults, passChoice) : null;
-  const passes = ski?.passes ?? 0;
-  const passSubtotal = ski?.subtotalCents ?? 0;
-  const total = room ? (Math.round(room.afterTax * 100) + passSubtotal) / 100 : 0;
+  const ski = wantsTickets && selected ? skiCart(offer, selected.code, nights, adults, ticketChoice) : null;
+  const tickets = ski?.tickets ?? 0;
+  const ticketSubtotal = ski?.subtotalCents ?? 0;
+  const total = room ? (Math.round(room.afterTax * 100) + ticketSubtotal) / 100 : 0;
   const canBook = Boolean(room && (!wantsTickets || (ski && !failed)));
   const chooseRoom = (next: string) => {
     setCode(next);
-    setPassChoice(null);
+    setTicketChoice(null);
   };
   const book = () => {
     if (!canBook || !room) return;
     const plan = ski?.plan ?? room.plan;
     bookOnBookingCenter({ checkIn, checkOut: departure, roomType: room.code, promo: ski ? 'skistay' : undefined,
       lines: [{ plan, rooms: 1, adults }],
-      details: { source: rackOffer ? 'rack' : 'rooms', releaseId: ski ? offer?.id : undefined, guests: adults, passes, skiDays: ski ? nights - 1 : undefined, dogs,
-        ticketPrice: ski ? ski.passPriceCents / 100 : undefined,
+      details: { source: rackOffer ? 'rack' : 'rooms', releaseId: ski ? offer?.id : undefined, guests: adults, tickets, skiDays: ski ? nights - 1 : undefined, dogs,
+        ticketPrice: ski ? ski.ticketPriceCents / 100 : undefined,
         roomBeforeTax: room.beforeTax, roomAfterTax: room.afterTax, deposit: room.deposit === null ? undefined : depositWithTax(room.deposit, room.beforeTax, room.afterTax),
         total },
     });
@@ -129,15 +129,15 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, onStretch }: Props
         {' · '}Check out <b>{shortDate(departure)}</b>
       </p>
       {rackOffer && <label className="field">Nights
-        <select value={nights} onChange={(e) => { setLength(Number(e.target.value)); setPassChoice(null); }}>
+        <select value={nights} onChange={(e) => { setLength(Number(e.target.value)); setTicketChoice(null); }}>
           {lengths.map((n) => {
             const tier = rules!.tiers[n];
-            return <option key={n} value={n}>{nightsLabel(n)} · {n - 1} ski {n === 2 ? 'day' : 'days'} · {money(tier.ticketPriceCents / 100)} per pass</option>;
+            return <option key={n} value={n}>{nightsLabel(n)} · {n - 1} ski {n === 2 ? 'day' : 'days'} · {money(tier.ticketPriceCents / 100)} per ticket</option>;
           })}
         </select>
       </label>}
       {inventory?.test && <p role="status">BookingCenter test rates</p>}
-      {failed && <p role="status">We couldn’t check the lift passes. <button type="button" className="wizard-copy" onClick={retry}>Check again</button></p>}
+      {failed && <p role="status">We couldn’t check the lift tickets. <button type="button" className="wizard-copy" onClick={retry}>Check again</button></p>}
       {/* The dog question comes first: ticking it narrows the room list to dog-friendly rooms (Alex, Dec 6 2026). */}
       {inventory && <label className="wizard-check">
         <input type="checkbox" checked={dog} onChange={(e) => {
@@ -174,19 +174,19 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, onStretch }: Props
         {facts?.photo && <Image className="wizard-photo" src={facts.photo} alt={roomName(selected)} width={480} height={270} sizes="(max-width: 640px) 90vw, 420px" />}
         <p>{facts?.line} Sleeps {capacity(selected)}{facts?.dogFriendly ? ' · Dog-friendly' : ''}.</p>
         <label className="field">Guests
-          <select value={adults} onChange={(e) => { setGuests(Number(e.target.value)); setPassChoice(null); }}>
+          <select value={adults} onChange={(e) => { setGuests(Number(e.target.value)); setTicketChoice(null); }}>
             {numbers(1, capacity(selected)).map((n) => <option key={n} value={n}>{n} {n === 1 ? 'guest' : 'guests'}</option>)}
           </select>
         </label>
         {!rackOffer && (offer || wantsTickets) && <label className="wizard-check">
-          <input type="checkbox" checked={wantsTickets} onChange={(e) => { setWantsTickets(e.target.checked); setPassChoice(null); }} />
+          <input type="checkbox" checked={wantsTickets} onChange={(e) => { setWantsTickets(e.target.checked); setTicketChoice(null); }} />
           Add lift tickets?
         </label>}
-        {wantsTickets && (ski ? <label className="field">Lift passes · {money(ski.passPriceCents / 100)} per pass
-          <select value={passes} onChange={(e) => setPassChoice(Number(e.target.value))}>
-            {numbers(1, ski.limit).map((n) => <option key={n} value={n}>{n} {n === 1 ? 'pass' : 'passes'}</option>)}
+        {wantsTickets && (ski ? <label className="field">Lift tickets · {money(ski.ticketPriceCents / 100)} each
+          <select value={tickets} onChange={(e) => setTicketChoice(Number(e.target.value))}>
+            {numbers(1, ski.limit).map((n) => <option key={n} value={n}>{n} {n === 1 ? 'ticket' : 'tickets'}</option>)}
           </select>
-          <small>Each pass covers one guest for {nights - 1} ski {nights === 2 ? 'day' : 'days'}. Pick up your passes at the front desk.</small>
+          <small>One ticket is one skier for one day. {adults} {adults === 1 ? 'guest' : 'guests'} × {ski.skiDays} ski {ski.skiDays === 1 ? 'day' : 'days'} = {ski.full} {ski.full === 1 ? 'ticket' : 'tickets'}{ski.limit < ski.full ? `; ${ski.limit} left for this stay` : ''}. Pick up your tickets at the front desk.</small>
         </label> : <p role="status">Lift tickets are no longer available for this stay.</p>)}
       </>}
       {dog && selected && <>
@@ -204,13 +204,13 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, onStretch }: Props
       {selected && !room && <p role="status">{pricing.kind === 'off' ? <>
         We couldn’t check this rate. <BookingCenterLink
           href={bookingCenterUrl({ checkIn, checkOut: departure, roomType: selected.code, promo: ski ? 'skistay' : undefined })}
-          details={{ source: rackOffer ? 'rack' : 'rooms', releaseId: ski ? offer?.id : undefined, guests: adults, passes, skiDays: ski ? nights - 1 : undefined, ticketPrice: ski ? ski.passPriceCents / 100 : undefined, dogs }}
+          details={{ source: rackOffer ? 'rack' : 'rooms', releaseId: ski ? offer?.id : undefined, guests: adults, tickets, skiDays: ski ? nights - 1 : undefined, ticketPrice: ski ? ski.ticketPriceCents / 100 : undefined, dogs }}
         >Check this room on BookingCenter</BookingCenterLink>.
       </> : quote ? 'This room has no rate for that guest count. Try another room or guest count.' : 'Checking your rate…'}</p>}
       {room && canBook && <div className="wizard-total" aria-live="polite">
         <strong>{money(total)}</strong>
         <span>{nightsLabel(nights)} · {adults} {adults === 1 ? 'guest' : 'guests'}</span>
-        {ski && <span>Room with tax {money(room.afterTax)} + {passes} lift {passes === 1 ? 'pass' : 'passes'} {money(passSubtotal / 100)}</span>}
+        {ski && <span>Room with tax {money(room.afterTax)} + {tickets} lift {tickets === 1 ? 'ticket' : 'tickets'} {money(ticketSubtotal / 100)}</span>}
         {dog && <span>Dog fee is additional.</span>}
         {room.deposit !== null && !ski && <Deposit room={room} checkIn={checkIn} />}
         <button type="button" className="btn" onClick={book}>Book {ski ? 'Ski & Stay' : 'this room'}</button>

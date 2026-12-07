@@ -32,8 +32,8 @@ const KIND: Record<string, string> = {
 function OfferFacts({ o }: { o: Offer }) {
   if (o.release) return (
     <p className="help">
-      Check out by {shortDate(o.release.lastCheckout)} · one pass per participating guest · {o.release.ticketsLeft} passes held
-      {Object.entries(o.release.tiers).map(([n, tier]) => <span key={n}><br />{n} nights · {dollars(tier.ticketPriceCents)} per pass · {Object.keys(tier.packageMap).join(', ')}</span>)}
+      Check out by {shortDate(o.release.lastCheckout)} · one ticket is one skier for one day · {o.release.ticketsLeft} tickets held
+      {Object.entries(o.release.tiers).map(([n, tier]) => <span key={n}><br />{n} nights · {Number(n) - 1} ski {n === '2' ? 'day' : 'days'} · {dollars(tier.ticketPriceCents)} per ticket · {Object.keys(tier.packageMap).join(', ')}</span>)}
     </p>
   );
   const perPackage = o.ticketsPerUnit * o.ticketPriceCents + (o.roomTotalCents ?? 0);
@@ -99,13 +99,13 @@ async function LiveOffer({ o, today }: { o: Offer; today: string }) {
           <input type="hidden" name="entry_id" value={randomUUID()} />
           <label className="f">Room type<select name="room_type">{o.roomTypes.map((code) => <option key={code}>{code}</option>)}</select></label>
           <label className="f">Nights<select name="nights">{Object.keys(o.release.tiers).map((n) => <option key={n}>{n}</option>)}</select></label>
-          <label className="f">Passes booked<input type="number" name="passes" min={1} max={4} required /></label>
+          <label className="f">Lift tickets booked<input type="number" name="passes" min={1} max={o.release.maxTickets} required /></label>
         </> : <label className="f">Rooms<input type="text" inputMode="numeric" name="rooms" defaultValue="1" /></label>}
         <label className="f">Overnight guests<input type="text" inputMode="numeric" name="guests" defaultValue={String(o.guestsPerRoom)} /></label>
         <label className="f">BookingCenter booking ID<input type="text" name="confirmation" placeholder="10714711" /></label>
         <button type="submit" className="btn btn--amber">Mark booked</button>
       </form>
-      <p className="help">{o.release ? 'Copy the nights, overnight guests and number of skiers with passes from the confirmed booking.' : 'Two guests per room at most.'} Guest names stay in BookingCenter.</p>
+      <p className="help">{o.release ? 'Copy the nights, overnight guests and number of lift tickets (skiers × ski days) from the confirmed booking.' : 'Two guests per room at most.'} Guest names stay in BookingCenter.</p>
 
       {bookings.length > 0 && (
         <div className="tbl">

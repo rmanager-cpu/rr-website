@@ -380,13 +380,14 @@ function bookingSelection(b: NewBooking, o: Offer, periods: Period[]) {
     const room = roomTypes.find((r) => r.code === b.roomType && Object.hasOwn(tier.packageMap, r.code));
     if (!room || b.rooms !== 1) throw new SkiError('Choose a room verified for this stay length.');
     if (!Number.isInteger(b.guests) || b.guests < 1 || b.guests > room.sleeps) throw new SkiError(`This room sleeps up to ${room.sleeps}.`);
-    const passes = b.passes ?? 0;
-    const cap = Math.min(b.guests, maxTickets);
-    if (!Number.isInteger(passes) || passes < 1 || passes > cap) throw new SkiError(`Enter the actual pass count, between 1 and ${cap}.`);
+    // One ticket is one skier for one day, so a stay can use up to guests × ski days (nights minus one).
+    const tickets = b.passes ?? 0;
+    const cap = Math.min(b.guests * (nights - 1), maxTickets);
+    if (!Number.isInteger(tickets) || tickets < 1 || tickets > cap) throw new SkiError(`Enter the actual lift ticket count, between 1 and ${cap}.`);
     // Each weekly release is funded from one seasonal pile, identified by its pledge.
     const piles = Object.keys(o.pledge);
     if (piles.length !== 1) throw new SkiError('This weekly release needs one ticket pile.');
-    return { nights, tickets: passes, need: { [piles[0]]: passes } };
+    return { nights, tickets, need: { [piles[0]]: tickets } };
   }
   if (b.rooms < 1 || b.rooms > o.units - o.sold) throw new SkiError(`This offer has ${Math.max(0, o.units - o.sold)} left.`);
   if (b.guests < b.rooms || b.guests > b.rooms * 2) throw new SkiError('One or two guests per room.');

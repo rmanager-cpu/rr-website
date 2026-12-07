@@ -43,7 +43,10 @@ export function handoffFields(input: unknown): Record<string, unknown> | null {
   if (passQuote) {
     fields.Passes = details.passes;
     if (count(details.skiDays, 0, 4)) fields['Ski days'] = details.skiDays;
-  } else if (count(details.tickets, 0, 16)) fields['Lift tickets'] = details.tickets;
+  } else if (count(details.tickets, 0, 16)) {
+    fields['Lift tickets'] = details.tickets;
+    if (count(details.skiDays, 1, 4)) fields['Ski days'] = details.skiDays;
+  }
   if (count(details.dogs, 0, 2)) fields.Dogs = details.dogs;
   if (Array.isArray(event.lines)) {
     const lines: string[] = [];
