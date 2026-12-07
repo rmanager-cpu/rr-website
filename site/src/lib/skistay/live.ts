@@ -6,7 +6,7 @@ import { todayInTahoe } from '@/lib/events/recurrence';
 import { skiForecast } from './forecast';
 import { addDays } from './policy';
 import { snowReport } from './snotel';
-import { bookableNow, getState, listOffers, skiTablesReady } from './store';
+import { bookableNow, getState, listOffers, skiTablesReady, type WeeklyRelease } from './store';
 import { dayTickets, skiDayLook, todayView, type DayLook, type DayTicket, type TodayView } from './widget';
 
 // Everything the public Ski & Stay widgets show, gathered once per render: the live offers with an all-in
@@ -40,7 +40,12 @@ export type LiveOffer = {
   ticketsPerUnit: number;
   ticketPriceCents: number;
   left: number;
+  release: WeeklyRelease | null;
   dates: LiveDate[];
+};
+export type ReleaseSummary = Pick<LiveOffer, 'id' | 'title' | 'ticketPriceCents'> & {
+  release: WeeklyRelease;
+  dates: { arrival: string }[];
 };
 export type Display = { banner: 'top' | 'bottom' | 'off'; home: boolean };
 export type SkiLive = {
@@ -71,27 +76,58 @@ async function quote(roomTypes: string[], guests: number, arrival: string, check
   }
 }
 
+async function currentOffers(today: string, snapshot = false) {
+  if (!snapshot && (!(await dbReady()) || !(await skiTablesReady()))) return [];
+  const offers = await listOffers(['live']).catch((error: unknown) => {
+    if (error instanceof Error && 'code' in error && error.code === '42P01') return [];
+    throw error;
+  });
+  return offers.flatMap((o) => {
+    const availability = bookableNow(o, today);
+    if (!availability.ok) return [];
+    const release = o.release;
+    if (!release) return [{ o, ...availability }];
+    const first = availability.arrivals[0];
+    const tiers = Object.fromEntries(Object.entries(release.tiers).filter(([n]) => addDays(first, Number(n)) <= release.lastCheckout));
+    return [{ o: { ...o, release: { ...release, tiers } }, ...availability }];
+  });
+}
+
+export async function skiReleases(): Promise<ReleaseSummary[]> {
+  const offers = await currentOffers(todayInTahoe(), true);
+  return offers.flatMap(({ o, arrivals }) => o.release ? [{
+    id: o.id, title: o.title, release: o.release, dates: arrivals.map((arrival) => ({ arrival })),
+    ticketPriceCents: o.release.tiers[Math.min(...Object.keys(o.release.tiers).map(Number))].ticketPriceCents,
+  }] : []);
+}
+
 export async function skiLive(opts: { weather?: boolean } = {}): Promise<SkiLive | null> {
-  if (!(await dbReady()) || !(await skiTablesReady())) return null;
   const today = todayInTahoe();
-  const [state, all] = await Promise.all([getState(), listOffers(['live'])]);
-  const live = all.map((o) => ({ o, ...bookableNow(o, today) })).filter((x) => x.ok);
+  const live = await currentOffers(today);
   if (!live.length) return null;
+  const state = await getState();
   const display = { ...DEFAULT_DISPLAY, ...((state.settings as { display?: Partial<Display> }).display ?? {}) };
 
   const offers: LiveOffer[] = await Promise.all(live.map(async ({ o, arrivals, left }) => {
-    const ticketsCents = o.ticketsPerUnit * o.ticketPriceCents;
+    // A weekly card quotes the smallest bookable stay with one guest and one ticket.
+    const nights = o.release ? Math.min(...Object.keys(o.release.tiers).map(Number)) : o.nights;
+    const tier = o.release?.tiers[nights];
+    const ticketsPerUnit = tier ? 1 : o.ticketsPerUnit;
+    const guests = o.release ? 1 : o.guestsPerRoom;
+    const codes = tier ? Object.keys(tier.packageMap) : o.roomTypes;
+    const ticketPriceCents = tier?.ticketPriceCents ?? o.ticketPriceCents;
+    const ticketsCents = ticketsPerUnit * ticketPriceCents;
     const dates = await Promise.all(arrivals.map(async (arrival) => {
-      const checkOut = addDays(arrival, o.nights);
-      const q = await quote(o.roomTypes, o.guestsPerRoom, arrival, checkOut, ticketsCents);
+      const checkOut = addDays(arrival, nights);
+      const q = await quote(codes, guests, arrival, checkOut, ticketsCents);
       const promo = o.promo.toLowerCase();
-      const href = bookingCenterUrl({ checkIn: arrival, checkOut, roomType: q?.roomCode ?? o.roomTypes[0], promo });
+      const href = bookingCenterUrl({ checkIn: arrival, checkOut, roomType: q?.roomCode ?? codes[0], promo });
       const cart: LiveCart | null = q && o.packageId ? { roomType: q.roomCode, promo, plan: `${q.roomCode}-${o.packageId}` } : null;
       return { arrival, checkOut, href, cart, quote: q, look: null as DayLook | null };
     }));
     return {
-      id: o.id, title: o.title, blurb: o.blurb, roomLabel: o.roomLabel, guestsPerRoom: o.guestsPerRoom, nights: o.nights,
-      ticketsPerUnit: o.ticketsPerUnit, ticketPriceCents: o.ticketPriceCents, left, dates,
+      id: o.id, title: o.title, blurb: o.blurb, roomLabel: o.roomLabel, guestsPerRoom: guests, nights,
+      ticketsPerUnit, ticketPriceCents, release: o.release, left, dates,
     };
   }));
 

@@ -1,4 +1,6 @@
 import { bookingCenterUrl } from '@/lib/bookingcenter';
+import { randomUUID } from 'node:crypto';
+import { BookingCenterLink } from '@/components/booking/BookingCenterLink';
 import { todayInTahoe } from '@/lib/events/recurrence';
 import { dollars } from '@/lib/skistay/policy';
 import {
@@ -28,6 +30,12 @@ const KIND: Record<string, string> = {
 };
 
 function OfferFacts({ o }: { o: Offer }) {
+  if (o.release) return (
+    <p className="help">
+      Check out by {shortDate(o.release.lastCheckout)} · one pass per participating guest · {o.release.ticketsLeft} passes held
+      {Object.entries(o.release.tiers).map(([n, tier]) => <span key={n}><br />{n} nights · {dollars(tier.ticketPriceCents)} per pass · {Object.keys(tier.packageMap).join(', ')}</span>)}
+    </p>
+  );
   const perPackage = o.ticketsPerUnit * o.ticketPriceCents + (o.roomTotalCents ?? 0);
   return (
     <>
@@ -49,7 +57,7 @@ function BookingRow({ b }: { b: Booking }) {
   return (
     <tr>
       <td>{shortDate(b.arrival)}</td>
-      <td>{b.rooms} room{b.rooms > 1 ? 's' : ''}, {b.guests} guest{b.guests > 1 ? 's' : ''}</td>
+      <td>{b.rooms} room{b.rooms > 1 ? 's' : ''}, {b.guests} guest{b.guests > 1 ? 's' : ''}, {b.nights} nights</td>
       <td>{b.tickets}</td>
       <td>{b.confirmation ? `#${b.confirmation}` : '—'}</td>
       <td><span className={`tag${b.status === 'cancelled' ? ' tag--warn' : ''}`}>{b.status === 'issued' ? 'handed over' : b.status}</span></td>
@@ -69,28 +77,35 @@ async function LiveOffer({ o, today }: { o: Offer; today: string }) {
   const bookings = await bookingsFor(o.id);
   const { ok, arrivals, left } = bookableNow(o, today);
   const first = arrivals[0] ?? o.arrivals[0];
-  const test = bookingCenterUrl({ checkIn: first, checkOut: addDays(first, o.nights), roomType: o.roomTypes[0], promo: o.promo.toLowerCase() });
+  const sample = o.release?.tiers[o.nights];
+  const test = bookingCenterUrl({ checkIn: first, checkOut: addDays(first, o.nights), roomType: sample ? Object.keys(sample.packageMap)[0] : o.roomTypes[0], promo: o.promo.toLowerCase() });
   return (
     <div className="adm-card">
       <div className="row-actions" style={{ justifyContent: 'space-between' }}>
         <h2>{o.title}</h2>
-        <span className="tag">{ok ? `live · ${left} left` : 'live, but not showing'}</span>
+        <span className="tag">{o.status === 'ended' ? 'ended' : ok ? `live · ${left} left` : 'live, but not showing'}</span>
       </div>
       <OfferFacts o={o} />
-      {!ok && <p className="note">Guests can’t see it right now: {left === 0 ? 'it’s sold out' : arrivals.length === 0 ? 'every arrival date has passed' : 'its time is up'}. End it to release the tickets.</p>}
-      <p className="help"><a href={test} target="_blank" rel="noopener">Open it on BookingCenter</a> (the link guests get) to check the package shows and prices right.</p>
+      {!ok && o.status === 'live' && <p className="note">Guests can’t see it right now: {left === 0 ? 'it’s sold out' : arrivals.length === 0 ? 'every arrival date has passed' : 'its time is up'}. End it to release the tickets.</p>}
+      <p className="help"><BookingCenterLink staffPreview href={test} target="_blank" rel="noopener">Open it on BookingCenter</BookingCenterLink> (the link guests get) to check the package shows and prices right.</p>
 
       <form action={booked} className="adm-grid" style={{ alignItems: 'end' }}>
         <input type="hidden" name="offer_id" value={o.id} />
         <label className="f">Arrival
           <select name="arrival" defaultValue={first}>{o.arrivals.map((d) => <option key={d} value={d}>{shortDate(d)}</option>)}</select>
         </label>
-        <label className="f">Rooms<input type="text" inputMode="numeric" name="rooms" defaultValue="1" /></label>
+        {o.release ? <>
+          <input type="hidden" name="rooms" value="1" />
+          <input type="hidden" name="entry_id" value={randomUUID()} />
+          <label className="f">Room type<select name="room_type">{o.roomTypes.map((code) => <option key={code}>{code}</option>)}</select></label>
+          <label className="f">Nights<select name="nights">{Object.keys(o.release.tiers).map((n) => <option key={n}>{n}</option>)}</select></label>
+          <label className="f">Passes booked<input type="number" name="passes" min={1} max={4} required /></label>
+        </> : <label className="f">Rooms<input type="text" inputMode="numeric" name="rooms" defaultValue="1" /></label>}
         <label className="f">Overnight guests<input type="text" inputMode="numeric" name="guests" defaultValue={String(o.guestsPerRoom)} /></label>
         <label className="f">BookingCenter booking ID<input type="text" name="confirmation" placeholder="10714711" /></label>
         <button type="submit" className="btn btn--amber">Mark booked</button>
       </form>
-      <p className="help">Two guests per room at most. Use the booking ID only; guest names stay in BookingCenter.</p>
+      <p className="help">{o.release ? 'Copy the nights, overnight guests and number of skiers with passes from the confirmed booking.' : 'Two guests per room at most.'} Guest names stay in BookingCenter.</p>
 
       {bookings.length > 0 && (
         <div className="tbl">
@@ -100,11 +115,11 @@ async function LiveOffer({ o, today }: { o: Offer; today: string }) {
           </table>
         </div>
       )}
-      <div className="row-actions">
+      {o.status === 'live' && <div className="row-actions">
         <form action={endNow.bind(null, o.id)}><button type="submit" className="btn btn--sm btn--navy">End it</button></form>
         <form action={withdraw.bind(null, o.id)}><button type="submit" className="btn btn--sm">Withdraw (a mistake)</button></form>
         <span className="help">Either way, bookings already made stand and unsold tickets go back in stock.</span>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -285,6 +300,9 @@ export default async function SkiAdmin({ searchParams }: { searchParams: { ok?: 
         )}
       </div>
 
+      {past.filter((o) => o.release && o.status === 'ended').map((o) => (
+        <details key={o.id}><summary>Record or update a booking for {o.title} · {shortDate(o.arrivals[0])}</summary><LiveOffer o={o} today={today} /></details>
+      ))}
       {past.length > 0 && (
         <div className="adm-card tbl">
           <h2>Past offers</h2>
@@ -292,7 +310,7 @@ export default async function SkiAdmin({ searchParams }: { searchParams: { ok?: 
             <thead><tr><th>Offer</th><th>Arrivals</th><th>Sold</th><th>Ended</th></tr></thead>
             <tbody>
               {past.map((o) => (
-                <tr key={o.id}><td>{o.title} <span className="tag">{o.status}</span></td><td>{o.arrivals.map(shortDate).join(', ')}</td><td>{o.sold} of {o.units}</td><td>{o.endedAt ? when(o.endedAt) : ''}</td></tr>
+                <tr key={o.id}><td>{o.title} <span className="tag">{o.status}</span></td><td>{o.arrivals.map(shortDate).join(', ')}</td><td>{o.release ? `${o.sold} bookings` : `${o.sold} of ${o.units}`}</td><td>{o.endedAt ? when(o.endedAt) : ''}</td></tr>
               ))}
             </tbody>
           </table>

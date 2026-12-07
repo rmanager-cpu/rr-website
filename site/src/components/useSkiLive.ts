@@ -27,3 +27,10 @@ export function arrivalsText(a: string, b: string): string {
   return m1 === m2 ? `${MON[m1 - 1]} ${d1}–${d2}` : `${MON[m1 - 1]} ${d1}–${MON[m2 - 1]} ${d2}`;
 }
 export const usd = (c: number) => `$${(c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+export function skiPriceLine(deal: Extract<SkiLiveSummary, { on: true }>) {
+  const nights = deal.stayLengths ? new Intl.ListFormat('en-US', { type: 'disjunction' }).format(deal.stayLengths.map(String)) : deal.nights;
+  const tickets = deal.stayLengths ? 'with Palisades ski passes' : `+ ${deal.tickets} Palisades lift ticket${deal.tickets > 1 ? 's' : ''}`;
+  const price = deal.fromCents === null ? '' : `, ${deal.stayLengths ? 'from ' : ''}${usd(deal.fromCents)} all in`;
+  return `${nights} nights ${tickets}${price}`;
+}

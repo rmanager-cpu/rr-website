@@ -34,11 +34,11 @@ export function useLiveRates(checkIn: string, checkOut: string, guests: number, 
   const [state, setState] = useState<LiveState>({ kind: 'idle' });
   const asked = useRef(0);
   useEffect(() => {
+    const id = ++asked.current;
     if (!enabled || !checkIn || !checkOut || checkOut <= checkIn) {
       setState({ kind: 'idle' });
       return;
     }
-    const id = ++asked.current;
     setState({ kind: 'loading' });
     // A short pause so stepping through dates doesn't send a search per click.
     const timer = setTimeout(async () => {
@@ -53,7 +53,10 @@ export function useLiveRates(checkIn: string, checkOut: string, guests: number, 
         if (asked.current === id) setState({ kind: 'off' });
       }
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      asked.current++;
+    };
   }, [checkIn, checkOut, guests, enabled]);
   return state;
 }

@@ -1,6 +1,7 @@
 import 'server-only';
 import type { PoolClient } from 'pg';
 import { db } from '@/lib/db/pool';
+import { roomTypes } from '@/content/rooms';
 import {
   addDays, balances, canPledge, packagePlan, ticketsByPeriod,
   type LedgerEntry, type Period, type PeriodBalance,
@@ -28,6 +29,15 @@ export type SkiState = { settings: SkiSettings; mode: 'suggest' | 'auto'; paused
 
 export type OfferStatus = 'suggested' | 'live' | 'ended' | 'withdrawn' | 'declined';
 
+export type WeeklyRelease = {
+  minNights: number;
+  maxNights: number;
+  lastCheckout: string;
+  tiers: Record<string, { ticketPriceCents: number; packageMap: Record<string, string> }>;
+  maxTickets: number;
+  ticketsLeft: number;
+};
+
 export type Offer = {
   id: string;
   createdAt: Date;
@@ -54,6 +64,7 @@ export type Offer = {
   decidedBy: string | null;
   /** rooms booked on it that still count (booked or issued) */
   sold: number;
+  release: WeeklyRelease | null;
 };
 
 export type Booking = {
@@ -86,7 +97,21 @@ type OfferRow = {
   arrivals: (Date | string)[]; units: number; ticket_price_cents: number; room_total_cents: number | null; tickets_per_unit: number;
   pledge: Record<string, number>; reason: string | null; ends_at: Date | null; published_at: Date | null; ended_at: Date | null;
   decided_by: string | null; sold: string | number;
+  min_nights: number; max_nights: number; last_checkout: Date | string; max_tickets: number;
+  night_tiers?: WeeklyRelease['tiers'] | null; held: string | number;
 };
+
+function weeklyTiers(row: OfferRow): WeeklyRelease['tiers'] {
+  const verified: WeeklyRelease['tiers'] = {};
+  for (const [key, tier] of Object.entries(row.night_tiers ?? {})) {
+    if (!/^[2-5]$/.test(key) || Number(key) < row.min_nights || Number(key) > row.max_nights ||
+        !Number.isSafeInteger(tier?.ticketPriceCents) || tier.ticketPriceCents <= 0) continue;
+    const packageMap = Object.fromEntries(Object.entries(tier.packageMap ?? {}).filter(([code, prefix]) =>
+      roomTypes.some((room) => room.code === code) && typeof prefix === 'string' && /^[A-Z0-9]{1,18}$/.test(prefix)));
+    if (Object.keys(packageMap).length) verified[key] = { ticketPriceCents: tier.ticketPriceCents, packageMap };
+  }
+  return verified;
+}
 
 const toOffer = (r: OfferRow): Offer => ({
   id: r.id,
@@ -113,10 +138,16 @@ const toOffer = (r: OfferRow): Offer => ({
   endedAt: r.ended_at,
   decidedBy: r.decided_by,
   sold: Number(r.sold ?? 0),
+  release: r.min_nights != null ? {
+    minNights: r.min_nights, maxNights: r.max_nights, lastCheckout: pgDate(r.last_checkout),
+    maxTickets: r.max_tickets, ticketsLeft: Math.max(0, Number(r.held)), tiers: weeklyTiers(r),
+  } : null,
 });
 
 // `sold` counts rooms: one package is one room.
-const OFFER_SELECT = `select o.*, (select coalesce(sum(b.rooms), 0) from site_ski_bookings b where b.offer_id = o.id and b.status <> 'cancelled') as sold
+const OFFER_SELECT = `select o.*, (select coalesce(sum(b.rooms), 0) from site_ski_bookings b where b.offer_id = o.id and b.status <> 'cancelled') as sold,
+  (select coalesce(sum(case l.kind when 'pledge' then l.qty when 'unpledge' then -l.qty when 'book' then -l.qty else 0 end), 0)
+   from site_ski_ledger l where l.offer_id = o.id) as held
   from site_ski_offers o`;
 
 async function inTx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
@@ -191,8 +222,10 @@ export async function bookingsFor(offerId: string): Promise<Booking[]> {
  * arrival date still ahead (in Tahoe). `todayTahoe` is YYYY-MM-DD.
  */
 export function bookableNow(o: Offer, todayTahoe: string, now = new Date()): { ok: boolean; arrivals: string[]; left: number } {
-  const left = Math.max(0, o.units - o.sold);
-  const arrivals = o.arrivals.filter((d) => d >= todayTahoe);
+  const left = o.release?.ticketsLeft ?? Math.max(0, o.units - o.sold);
+  const release = o.release;
+  const arrivals = o.arrivals.filter((d) => d >= todayTahoe && (!release ||
+    Object.keys(release.tiers).some((n) => addDays(d, Number(n)) <= release.lastCheckout)));
   const ok = o.status === 'live' && left > 0 && arrivals.length > 0 && (!o.endsAt || o.endsAt > now);
   return { ok, arrivals, left };
 }
@@ -314,9 +347,9 @@ export async function expireOffers(todayTahoe: string): Promise<number> {
   const live = await listOffers(['live']);
   let n = 0;
   for (const o of live) {
-    const { arrivals } = bookableNow(o, todayTahoe);
+    const { left } = bookableNow(o, todayTahoe);
     const timeUp = o.endsAt !== null && o.endsAt <= new Date();
-    if (timeUp || arrivals.length === 0 || o.sold >= o.units) {
+    if (timeUp || !o.arrivals.some((d) => d >= todayTahoe) || (!o.release && left === 0)) {
       try {
         await endOffer(o.id, 'ended', 'automatic');
         n++;
@@ -330,7 +363,37 @@ export async function expireOffers(todayTahoe: string): Promise<number> {
 
 // ---- Bookings ---------------------------------------------------------------------------------
 
-export type NewBooking = { offerId: string; arrival: string; rooms: number; guests: number; confirmation?: string | null; note?: string | null };
+export type NewBooking = {
+  offerId: string; arrival: string; rooms: number; guests: number; confirmation?: string | null; note?: string | null;
+  roomType?: string; nights?: number; passes?: number; entryId?: string;
+};
+
+function bookingSelection(b: NewBooking, o: Offer, periods: Period[]) {
+  if (o.release) {
+    const { minNights, maxNights, lastCheckout, tiers, maxTickets } = o.release;
+    const nights = b.nights ?? 0;
+    if (!Number.isInteger(nights) || nights < minNights || nights > maxNights || addDays(b.arrival, nights) > lastCheckout) {
+      throw new SkiError('The stay must fit inside this release.');
+    }
+    const tier = tiers[nights];
+    if (!tier) throw new SkiError('This stay length has no verified package.');
+    const room = roomTypes.find((r) => r.code === b.roomType && Object.hasOwn(tier.packageMap, r.code));
+    if (!room || b.rooms !== 1) throw new SkiError('Choose a room verified for this stay length.');
+    if (!Number.isInteger(b.guests) || b.guests < 1 || b.guests > room.sleeps) throw new SkiError(`This room sleeps up to ${room.sleeps}.`);
+    const passes = b.passes ?? 0;
+    const cap = Math.min(b.guests, maxTickets);
+    if (!Number.isInteger(passes) || passes < 1 || passes > cap) throw new SkiError(`Enter the actual pass count, between 1 and ${cap}.`);
+    // Each weekly release is funded from one seasonal pile, identified by its pledge.
+    const piles = Object.keys(o.pledge);
+    if (piles.length !== 1) throw new SkiError('This weekly release needs one ticket pile.');
+    return { nights, tickets: passes, need: { [piles[0]]: passes } };
+  }
+  if (b.rooms < 1 || b.rooms > o.units - o.sold) throw new SkiError(`This offer has ${Math.max(0, o.units - o.sold)} left.`);
+  if (b.guests < b.rooms || b.guests > b.rooms * 2) throw new SkiError('One or two guests per room.');
+  const roomGuests = Array.from({ length: b.rooms }, (_, i) => (i < b.guests - b.rooms ? 2 : 1));
+  const plan = packagePlan({ checkIn: b.arrival, checkOut: addDays(b.arrival, o.nights), roomGuests });
+  return { nights: o.nights, tickets: plan.tickets, need: ticketsByPeriod(plan, periods) };
+}
 
 /** Records a package a guest booked: its tickets move from the offer's hold to booked. */
 export async function markBooked(b: NewBooking, by = 'management'): Promise<string> {
@@ -339,26 +402,44 @@ export async function markBooked(b: NewBooking, by = 'management'): Promise<stri
     if (!o) throw new SkiError('That offer is gone.');
     if (o.status !== 'live' && o.status !== 'ended') throw new SkiError('Only a live (or just-ended) offer takes bookings.');
     if (!o.arrivals.includes(b.arrival)) throw new SkiError('That arrival date isn’t on this offer.');
-    if (b.rooms < 1 || b.rooms > o.units - o.sold) throw new SkiError(`This offer has ${Math.max(0, o.units - o.sold)} left.`);
-    if (b.guests < b.rooms || b.guests > b.rooms * 2) throw new SkiError('One or two guests per room.');
-    const roomGuests = Array.from({ length: b.rooms }, (_, i) => (i < b.guests - b.rooms ? 2 : 1));
-    const plan = packagePlan({ checkIn: b.arrival, checkOut: addDays(b.arrival, o.nights), roomGuests });
+    if (!Number.isInteger(b.rooms) || !Number.isInteger(b.guests)) throw new SkiError('Enter whole numbers for guests and rooms.');
     const settings = (await getState(c)).settings;
-    const need = ticketsByPeriod(plan, settings.periods);
+    const { nights, tickets, need } = bookingSelection(b, o, settings.periods);
+    if (o.release && (b.confirmation || b.entryId)) {
+      const prior = await c.query<{ id: string; matches: boolean }>(
+        `select id, (offer_id = $2 and arrival = $3 and nights = $4 and guests = $5 and room_type = $6
+          and tickets = $7 and confirmation is not distinct from $1 and status <> 'cancelled') as matches
+          from site_ski_bookings where confirmation = $1 or id = $8`,
+        [b.confirmation || null, o.id, b.arrival, nights, b.guests, b.roomType, tickets, b.entryId || null],
+      );
+      if (prior.rows.length === 1 && prior.rows[0].matches) return prior.rows[0].id;
+      if (prior.rows.length) throw new SkiError('That booking ID is already on a different booking.');
+    }
     const held = await stillHeld(c, o.id);
     const bal = balances(await journal(c), settings.periods);
     // Tickets come out of the offer's hold first, then free stock (a booking can be bigger than one unit).
     const extra: Record<string, number> = {};
     for (const [p, n] of Object.entries(need)) if (n > (held[p] ?? 0)) extra[p] = n - Math.max(0, held[p] ?? 0);
+    if (o.release && o.status === 'live' && Object.keys(extra).length) {
+      throw new SkiError(`This release has ${o.release.ticketsLeft} tickets left. Reconcile its budget first.`);
+    }
+    if (o.release && o.status === 'ended') {
+      const { rows } = await c.query<{ used: string }>(
+        "select coalesce(sum(tickets), 0) as used from site_ski_bookings where offer_id = $1 and status <> 'cancelled'", [o.id],
+      );
+      const budget = Object.values(o.pledge).reduce((total, qty) => total + qty, 0);
+      if (Number(rows[0].used) + tickets > budget) throw new SkiError('This booking exceeds the ended release’s ticket budget. Reconcile its bookings first.');
+    }
     const check = canPledge(extra, bal);
     if (!check.ok) throw new SkiError(`Not enough tickets in ${check.short.join(', ')} for this booking.`);
 
     const { rows } = await c.query<{ id: string }>(
-      `insert into site_ski_bookings (offer_id, arrival, nights, guests, rooms, tickets, confirmation, by_whom, note)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
-      [o.id, b.arrival, o.nights, b.guests, b.rooms, plan.tickets, b.confirmation || null, by, b.note ?? null],
+      `insert into site_ski_bookings (offer_id, arrival, nights, guests, rooms, tickets, confirmation, by_whom, note, id)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,coalesce($10, gen_random_uuid())) returning id`,
+      [o.id, b.arrival, nights, b.guests, b.rooms, tickets, b.confirmation || null, by, b.note ?? null, o.release ? b.entryId ?? null : null],
     );
     const bookingId = rows[0].id;
+    if (o.release) await c.query('update site_ski_bookings set room_type = $2 where id = $1', [bookingId, b.roomType]);
     for (const [period, qty] of Object.entries(need)) {
       if (extra[period]) {
         await c.query(
@@ -399,18 +480,26 @@ export async function markIssued(bookingId: string, by = 'management'): Promise<
   });
 }
 
-/** A guest cancelled before the tickets were handed over: they go back to free stock. */
+/** A cancellation returns the tickets to a still-live weekly release, otherwise to free stock. */
 export async function cancelBooking(bookingId: string, by = 'management'): Promise<void> {
   await inTx(async (c) => {
     const { rows } = await c.query<{ status: string; offer_id: string }>('select status, offer_id from site_ski_bookings where id = $1', [bookingId]);
     if (!rows[0]) throw new SkiError('That booking is gone.');
     if (rows[0].status === 'issued') throw new SkiError('Those tickets were handed over, so they stay spent. Use an adjustment if they came back unused.');
     if (rows[0].status !== 'booked') throw new SkiError(`It’s already ${rows[0].status}.`);
+    const offer = await getOffer(rows[0].offer_id, c);
     for (const [period, qty] of Object.entries(await bookingTickets(c, bookingId))) {
       await c.query(
         `insert into site_ski_ledger (kind, period, qty, offer_id, booking_id, note, by_whom, key) values ('unbook', $1, $2, $3, $4, 'Booking cancelled', $5, $6)`,
         [period, qty, rows[0].offer_id, bookingId, by, `unbook-${bookingId}-${period}`],
       );
+      if (offer?.release && offer.status === 'live') {
+        await c.query(
+          `insert into site_ski_ledger (kind, period, qty, offer_id, booking_id, note, by_whom, key)
+           values ('pledge', $1, $2, $3, $4, 'Returned to the live weekly release', $5, $6)`,
+          [period, qty, offer.id, bookingId, by, `return-${bookingId}-${period}`],
+        );
+      }
     }
     await c.query(`update site_ski_bookings set status = 'cancelled' where id = $1`, [bookingId]);
   });

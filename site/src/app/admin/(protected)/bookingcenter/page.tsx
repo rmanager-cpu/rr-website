@@ -1,6 +1,7 @@
 import { roomTypes } from '@/content/rooms';
 import { liveAvailability, settingsReport, type LiveAvailability } from '@/lib/bookingcenter/api';
 import { bookingCenterUrl } from '@/lib/bookingcenter';
+import { BookingCenterLink } from '@/components/booking/BookingCenterLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,7 +57,7 @@ export default async function BookingCenterCheck({ searchParams }: { searchParam
         <div className="adm-card tbl">
           <p className="help">
             {result.test ? 'Test system. ' : 'Production. '}Asked {new Date(result.checkedAt).toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })}.{' '}
-            <a href={bookingCenterUrl({ checkIn, checkOut })} target="_blank" rel="noopener">Open BookingCenter’s page for these dates</a>
+            <BookingCenterLink staffPreview href={bookingCenterUrl({ checkIn, checkOut })} target="_blank" rel="noopener">Open BookingCenter’s page for these dates</BookingCenterLink>
           </p>
           <table>
             <thead><tr><th>Room</th><th>Status</th><th>Left</th><th>Sleeps</th><th>Before tax</th><th>With tax</th><th>Deposit</th></tr></thead>

@@ -5,7 +5,7 @@ import { db } from '@/lib/db/pool';
 // form lands here, exactly as typed, whatever happened to it: saved, sent back to fix something, or looking
 // like a bot. /admin/submissions lists it. Table: site/supabase/no_drops.sql.
 
-export type FormName = 'careers' | 'request-to-play' | 'wedding-date';
+export type FormName = 'careers' | 'request-to-play' | 'wedding-date' | 'booking-handoff';
 
 /** Everything the person typed, as text. A file is noted by name, type and size (the file itself is kept
  *  with the application when it's saved). */

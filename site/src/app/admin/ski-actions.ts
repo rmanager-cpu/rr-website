@@ -1,6 +1,6 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { editor, isSignedIn } from '@/lib/admin/session';
 import {
@@ -35,6 +35,7 @@ async function run(fn: () => Promise<unknown>, ok: string): Promise<never> {
   revalidatePath(PAGE);
   revalidatePath('/stay/packages');
   revalidatePath('/api/ski/live');
+  revalidateTag('ski-live-banner');
   redirect(`${PAGE}?${err ? `err=${encodeURIComponent(err)}` : `ok=${encodeURIComponent(ok)}`}`);
 }
 
@@ -120,7 +121,11 @@ export async function booked(form: FormData) {
     const confirmation = str(form, 'confirmation').replace(/^#/, '') || null;
     if (confirmation && !/^[A-Za-z0-9-]{1,30}$/.test(confirmation)) throw new SkiError('The confirmation is BookingCenter’s booking ID, like 10714711.');
     await markBooked(
-      { offerId: str(form, 'offer_id'), arrival, rooms: Number(str(form, 'rooms')), guests: Number(str(form, 'guests')), confirmation },
+      {
+        offerId: str(form, 'offer_id'), arrival, rooms: Number(str(form, 'rooms')), guests: Number(str(form, 'guests')), confirmation,
+        roomType: str(form, 'room_type'), nights: Number(str(form, 'nights')), passes: Number(str(form, 'passes')),
+        entryId: str(form, 'entry_id') || undefined,
+      },
       editor(),
     );
   }, 'Booked. Its tickets moved from held to booked.');

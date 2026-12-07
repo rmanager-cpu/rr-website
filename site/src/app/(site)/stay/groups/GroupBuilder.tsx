@@ -7,6 +7,7 @@ import { roomTypes } from '@/content/rooms';
 import { business } from '@/content/site';
 import { addDays, bookingCenterUrl, nextDay } from '@/lib/bookingcenter';
 import { bookOnBookingCenter } from '@/components/booking/handoff';
+import { BookingCenterLink } from '@/components/booking/BookingCenterLink';
 import { depositLine, depositTerms } from '@/lib/bookingcenter/deposit-policy';
 import { GROUP_MAX, GROUP_MIN, cleanMix, mixTotal, roomsOpen, startingMix, type GroupRoom, type Mix } from '@/lib/groups/plan';
 
@@ -44,6 +45,10 @@ export function GroupBuilder() {
   const chosen = cleanMix(rooms, mix);
   const refund = today && checkIn ? depositLine(depositTerms(checkIn, today)) : null;
   const total = mixTotal(rooms, chosen);
+  const lines = (answer?.rooms ?? []).filter((r) => chosen[r.code])
+    .map((r) => ({ plan: r.plan, rooms: chosen[r.code], adults: chosen[r.code] * perRoom }));
+  const details = { source: 'group' as const, guests: total.rooms * perRoom, guestsPerRoom: perRoom, requestedRooms: need, roomBeforeTax: total.beforeTax,
+    roomAfterTax: total.afterTax, deposit: total.depositsKnown ? total.depositsWithTax : undefined, total: total.afterTax };
   const bump = (code: string, by: number, max: number) =>
     setMix((m) => ({ ...m, [code]: Math.max(0, Math.min(max, (m[code] ?? 0) + by)) }));
 
@@ -138,25 +143,21 @@ export function GroupBuilder() {
             </p>
             {total.rooms > 0 && (
               <>
-                <a
+                <BookingCenterLink
                   className="btn gb-go"
                   href={bookingCenterUrl({ checkIn, checkOut })}
+                  details={details}
+                  lines={lines}
                   target="_blank"
                   rel="noopener"
                   onClick={(e) => {
                     e.preventDefault();
-                    bookOnBookingCenter({
-                      checkIn,
-                      checkOut,
-                      lines: (answer?.rooms ?? [])
-                        .filter((r) => chosen[r.code])
-                        .map((r) => ({ plan: r.plan, rooms: chosen[r.code], adults: chosen[r.code] * perRoom })),
-                    });
+                    bookOnBookingCenter({ checkIn, checkOut, lines, details });
                   }}
                 >
                   Book these rooms
-                </a>
-                <p className="planner__note">Opens our secure checkout in a new tab with your {total.rooms} rooms. Check the booking summary there, then Confirm and Book.</p>
+                </BookingCenterLink>
+                <p className="planner__note">Continue in a new tab. Check your room mix and dates there before you confirm.</p>
               </>
             )}
             <p className="planner__note">

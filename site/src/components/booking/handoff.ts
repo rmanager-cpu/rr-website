@@ -1,71 +1,105 @@
 'use client';
 
-import { bookingCenterUrl } from '@/lib/bookingcenter';
+import { bookingCenterUrl, bookingLinkDates } from '@/lib/bookingcenter';
+import type { HandoffDetails } from '@/lib/bookingcenter/handoff-log';
 
-// Straight to BookingCenter's Payment step, with the rooms the guest picked on our site already in their cart.
-//
-// BookingCenter's Select Room step is a plain form: it posts `adult_<plan>` then `rooms_<plan>` to items.php, which
-// answers with their Payment page. The ORDER matters: rooms before adults gets a 500 (Dec 5, 2026). A second post in
-// the same visit replaces the cart rather than adding to it, so a double click or a change of mind is fine.
-// It only works inside a BookingCenter visit, though (their session cookie keeps the dates; a cold post gets a 500).
-// So:
-//   1. On the click, open a new tab (it must happen in the click, or the browser blocks it).
-//   2. Send that tab to BookingCenter's results for the dates. This starts the visit, and is also exactly
-//      today's handoff, so if anything below doesn't happen the guest is simply on their Select Room step.
-//   3. Watch for the moment their page arrives: reading the tab's address stops working once it's on
-//      bookingcenter.com. A fixed wait isn't enough; their page took 2.7 s in testing.
-//   4. Post the cart into that tab. It lands on Payment.
-// Tested in Chrome on Dec 5, 2026, with one room and with three room types; Ski & Stay packages (plan
-// `<room>-<package>`, e.g. K-SKIK2, in a visit opened with promo=skistay) checked the same way on Dec 6. The field names are BookingCenter's,
-// not a published interface, so if they change, guests fall back to their Select Room step.
-//
-// Chrome sends BookingCenter's session cookie (no SameSite set) on our post only while it is under 2 minutes old.
-// A guest who first opened BookingCenter earlier in the same browser session keeps the older cookie, so the post
-// arrives without it and BookingCenter shows its Select Room step with the dates: today's handoff, no error.
-// Safari and Firefox don't apply that rule.
+// A fresh BookingCenter visit can accept the cart POST and continue to Payment. Chrome omits an older
+// BookingCenter session cookie on a cross-site POST, which leaves a blank error page. We remember the
+// first visit our site opened in this browser session and keep returning guests on Select Room.
 
 export type CartLine = { plan: string; rooms: number; adults: number };
+type Handoff = { checkIn: string; checkOut: string; lines: CartLine[]; roomType?: string; promo?: string; details?: HandoffDetails };
+const LOG_URL = '/api/stay/handoff';
 
 const ITEMS_URL = 'https://book.bookingcenter.com/02/items.php';
 const GIVE_UP_MS = 20_000;
 const POLL_MS = 100;
+const VISIT_COOKIE = 'rr_booking_started';
+const MAX_CART_AGE_MS = 100_000;
+
+/** Keep the first timestamp across tabs. Opening the results again doesn't renew BookingCenter's cookie. */
+export function rememberBookingCenterVisit(): number | null {
+  const prefix = VISIT_COOKIE + '=';
+  const read = () => document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix))?.slice(prefix.length);
+  try {
+    let value = read();
+    if (value === undefined) {
+      const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `${prefix}${Date.now()}; Path=/; SameSite=Lax${secure}`;
+      value = read();
+    }
+    const started = Number(value);
+    return Number.isSafeInteger(started) && started > 0 ? started : null;
+  } catch {
+    return null;
+  }
+}
+
+function visitIsFresh(started: number | null) {
+  if (started === null) return false;
+  const age = Date.now() - started;
+  return age >= 0 && age < MAX_CART_AGE_MS;
+}
+
+// Native links pass through our endpoint even when opened with the browser's context menu or before hydration.
+export function loggedBookingLink(href: string, details?: HandoffDetails, lines?: CartLine[], cart = false) {
+  const query = new URLSearchParams(bookingLinkDates(href));
+  if (details) query.set('details', JSON.stringify(details));
+  if (lines?.length) query.set('lines', JSON.stringify(lines));
+  if (cart) query.set('cart', '1');
+  return LOG_URL + '?' + query;
+}
+
+export function followBookingCenterLink(href: string, details?: HandoffDetails) {
+  rememberBookingCenterVisit();
+  window.location.href = loggedBookingLink(href, details);
+}
 
 /** Opens BookingCenter in a new tab and fills its cart. Call it straight from a click handler. Returns false if
  *  the browser blocked the new tab, in which case this tab goes to BookingCenter's results instead. */
-export function bookOnBookingCenter(opts: { checkIn: string; checkOut: string; lines: CartLine[]; roomType?: string; promo?: string }): boolean {
+export function bookOnBookingCenter(opts: Handoff): boolean {
   // A package rate (Ski & Stay) only shows inside a visit opened with its promo code, so the code rides along.
   const resultsUrl = bookingCenterUrl({ checkIn: opts.checkIn, checkOut: opts.checkOut, roomType: opts.roomType, promo: opts.promo });
+  const visitStarted = rememberBookingCenterVisit();
   const lines = opts.lines.filter((l) => l.rooms > 0 && /^[A-Za-z0-9-]{1,40}$/.test(l.plan));
   const name = `rrbook${Math.floor(Math.random() * 1e9)}`;
   const tab = window.open('about:blank', name);
+  const canPost = Boolean(tab && lines.length && visitIsFresh(visitStarted));
+  const handoffUrl = loggedBookingLink(resultsUrl, opts.details, lines, canPost);
   if (!tab) {
-    window.location.href = resultsUrl;
+    window.location.href = handoffUrl;
     return false;
   }
   try {
     tab.document.title = 'River Ranch: opening secure checkout';
     tab.document.body.innerHTML =
       '<p style="font:18px/1.5 system-ui,sans-serif;max-width:32rem;margin:30vh auto;padding:0 1.5rem;text-align:center">' +
-      'Holding your spot… taking you to our secure checkout.</p>';
+      'Opening your stay at River Ranch…</p>';
   } catch {
     // The holding message is a nicety; carry on without it.
   }
-  tab.location.href = resultsUrl;
-  if (lines.length === 0) return true;
+  tab.location.href = handoffUrl;
 
   const started = Date.now();
   const timer = window.setInterval(() => {
-    if (tab.closed || Date.now() - started > GIVE_UP_MS) {
-      window.clearInterval(timer); // the guest is on BookingCenter's results: today's handoff
+    if (tab.closed) {
+      window.clearInterval(timer);
       return;
     }
     try {
-      if (tab.location.href) return; // still ours (about:blank): their page hasn't arrived yet
+      // A successful redirect never renders a same-origin document. If the site returned an error
+      // page, or the hop stalls, take this tab directly to room selection with the same dates.
+      const failed = tab.location.pathname === LOG_URL && tab.document.readyState === 'complete';
+      if (failed || Date.now() - started >= GIVE_UP_MS) {
+        window.clearInterval(timer);
+        tab.location.href = resultsUrl;
+      }
+      return;
     } catch {
-      // Reading the address failed, so the tab is on bookingcenter.com and their visit has started.
+      // The tab has reached BookingCenter.
     }
     window.clearInterval(timer);
-    postCart(name, lines);
+    if (canPost && Date.now() - started < GIVE_UP_MS && visitIsFresh(visitStarted)) postCart(name, lines);
   }, POLL_MS);
   return true;
 }

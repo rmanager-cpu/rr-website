@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { arrivalsText, usd, useSkiLive } from './useSkiLive';
+import { arrivalsText, skiPriceLine, useSkiLive } from './useSkiLive';
 import { usePrimeRib } from './usePrimeRib';
 import './ski-widget.css';
 
@@ -53,8 +53,8 @@ export function SkiBanner() {
       {where === 'bottom' && <div className="ski-bar-spacer" aria-hidden="true" style={h ? { height: h } : undefined} />}
       <aside ref={barRef} className={`ski-bar ski-bar--${where}`} aria-label="Ski and Stay deal">
         <p>
-          <strong>Ski &amp; Stay: {deal.nights} nights + {deal.tickets} lift ticket{deal.tickets > 1 ? 's' : ''}{deal.fromCents !== null ? `, ${usd(deal.fromCents)} all in` : ''}</strong>
-          <span>Arrive {arrivalsText(deal.firstArrival, deal.lastArrival)}{deal.snowInches ? ` · ${deal.snowInches}″ on the ground` : ''}</span>
+          <strong>Ski &amp; Stay · {skiPriceLine(deal)}</strong>
+          <span>Arrive {arrivalsText(deal.firstArrival, deal.lastArrival)}{deal.snowInches ? ` · ${deal.snowInches}″ on the mountain` : ''}</span>
         </p>
         <Link className="btn btn--sm" href="/stay/packages#ski-deal">See the deal</Link>
         <button type="button" className="ski-bar__close" onClick={hide} aria-label="Hide the ski deal bar">×</button>

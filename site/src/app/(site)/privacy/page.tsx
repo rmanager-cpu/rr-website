@@ -5,11 +5,11 @@ import { business, fullAddress } from '@/content/site';
 import { breadcrumbSchema, JsonLd } from '@/lib/schema';
 
 // The privacy policy, written from what the site actually does (Nov 2026): forms that save to the database,
-// cookieless visit counts (Vercel Web Analytics, public pages only) and no ad trackers, staff-only cookies, and hand-offs to BookingCenter, OpenTable and Toast.
+// cookieless visit counts (Vercel Web Analytics, public pages only), booking and staff cookies, and hand-offs to BookingCenter, OpenTable and Toast.
 // It covers what California's CalOPPA asks for (what we collect, who gets it, how to review or change it, how
 // changes are announced, an effective date, Do Not Track). Update EFFECTIVE and the matching section whenever
 // the site starts collecting something new (analytics, a newsletter sign-up, payments).
-const EFFECTIVE = 'November 13, 2026';
+const EFFECTIVE = 'December 6, 2026';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -44,6 +44,7 @@ export default function PrivacyPage() {
               <li><strong>Band and performer requests:</strong> your act’s name, a contact name, email or phone, links to your music and the dates you’re open.</li>
               <li><strong>The Wall:</strong> what you tell us about a photo, plus a name and a way to reach you if you leave them.</li>
               <li><strong>Event inquiries and email:</strong> whatever you write to us, including your name, contact details, dates and guest count.</li>
+              <li><strong>Room booking:</strong> when you continue to checkout, we record the dates, room, guest count, ticket and dog choices, and prices available here so the front desk can check bookings against ticket inventory. You enter contact and payment details on BookingCenter.</li>
             </ul>
             <p>Please don’t put payment card numbers, Social Security numbers or health details in our forms. We never ask for them there.</p>
             <p>
@@ -55,8 +56,9 @@ export default function PrivacyPage() {
               country and the kind of device, without cookies and without identifying you. We use the counts only to see which pages people find useful.
             </p>
             <p>
-              <strong>Cookies.</strong> The public site sets no advertising or analytics cookies. The only cookie we set is a sign-in cookie for staff using our
-              internal tools. The Wall keeps a copy of what you sent in your own browser, so you can see it again on that device.
+              <strong>Cookies.</strong> When you open room booking, a session cookie remembers when you first opened it so we can take you to the right checkout step.
+              Staff use a sign-in cookie for internal tools. The public site sets no advertising or analytics cookies.
+              The Wall keeps a copy of what you sent in your own browser, so you can see it again on that device.
             </p>
           </div>
 

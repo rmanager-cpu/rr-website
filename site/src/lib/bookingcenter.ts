@@ -11,6 +11,15 @@ function toBookingCenterDate(iso: string): string {
   return `${d}-${MONTHS[Number(m) - 1]}-${y}`;
 }
 
+export function bookingLinkDates(href: string) {
+  const q = new URL(href).searchParams;
+  const iso = (key: string) => {
+    const [d, m, y] = (q.get(key) ?? '').split('-');
+    return `${y}-${String(MONTHS.indexOf(m) + 1).padStart(2, '0')}-${d}`;
+  };
+  return { checkIn: iso('check_in_date'), checkOut: iso('check_out_date'), roomType: q.get('room_type') ?? '', promo: cleanPromo(q.get('promo')) };
+}
+
 /** checkIn and checkOut are 'YYYY-MM-DD' from a date input. roomType pins that type at the top of the results;
  *  promo fills BookingCenter's promo code box (a deal like STAYDINE). */
 export function bookingCenterUrl(opts: { checkIn: string; checkOut: string; roomType?: string; promo?: string }): string {

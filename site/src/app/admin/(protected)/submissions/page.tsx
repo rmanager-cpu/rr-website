@@ -2,7 +2,7 @@ import { listSubmissions } from '@/lib/form-log';
 
 export const dynamic = 'force-dynamic';
 
-const FORM_NAMES: Record<string, string> = { careers: 'Careers application', 'request-to-play': 'Request to play', 'wedding-date': 'Wedding: ask about a date' };
+const FORM_NAMES: Record<string, string> = { careers: 'Careers application', 'request-to-play': 'Request to play', 'wedding-date': 'Wedding: ask about a date', 'booking-handoff': 'BookingCenter handoff' };
 const HIDE = new Set(['website', 'attest', '_emailed', '_venio']);
 
 // Every send of every website form, exactly as typed (site/supabase/no_drops.sql): the ones that were saved,
@@ -12,6 +12,7 @@ export default async function Submissions() {
   return (
     <>
       <h1>Every submission</h1>
+      <p className="help">BookingCenter handoffs show the choices guests took to checkout. Check BookingCenter for the confirmed reservation before recording a sale.</p>
       <p className="help">Every send of the Careers, Request to play and Weddings “Ask about your date” forms, newest first, including ones that were sent back to fix something and ones that looked like a bot. Saved applications and band requests also appear under Applications or Band requests. Wedding asks become leads in Venio by themselves, and are emailed to events@ too; reply to the couple from that email. The Wall’s stories arrive by email.</p>
       {list.length === 0 && <p className="help">Nothing logged yet.</p>}
       {list.map((s) => (
@@ -28,7 +29,7 @@ export default async function Submissions() {
             </span>
           </div>
           <p className="help">
-            {new Date(s.createdAt).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', dateStyle: 'medium', timeStyle: 'short' })} · Shown: “{s.outcome}”
+            {new Date(s.createdAt).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', dateStyle: 'medium', timeStyle: 'short' })} · {s.form === 'booking-handoff' ? s.outcome : `Shown: “${s.outcome}”`}
           </p>
           <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '2px 12px', fontSize: 14 }}>
             {Object.entries(s.fields).filter(([k]) => !HIDE.has(k)).map(([k, v]) => (
