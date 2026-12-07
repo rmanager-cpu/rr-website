@@ -11,7 +11,7 @@ const aliases = registerHooks({
     return next(specifier, context);
   },
 });
-const { bookOnBookingCenter, loggedBookingLink, rememberBookingCenterVisit } = await import('../src/components/booking/handoff.ts');
+const { bookOnBookingCenter, loggedBookingLink } = await import('../src/components/booking/handoff.ts');
 const { GET } = await import('../src/app/api/stay/handoff/route.ts');
 const { rows } = await import('@/lib/form-log');
 aliases.deregister();
@@ -20,66 +20,85 @@ const stay = {
   checkIn: '2026-12-06', checkOut: '2026-12-09', roomType: 'K', promo: 'skistay',
   lines: [{ plan: 'K-SKIT4', rooms: 1, adults: 2 }],
 };
+const RESULTS = 'https://book.bookingcenter.com/02/chk_availability.php';
+const ITEMS = 'https://book.bookingcenter.com/02/items.php';
 
-function browser(t, { popupBlocked = false, cookiesBlocked = false, redirectFailed = false } = {}) {
+// A browser where our tab is about:blank until `arrive()` puts it on bookingcenter.com (cross-origin: reads throw).
+function browser(t, { popupBlocked = false } = {}) {
   let now = 1_800_000_000_000;
   t.mock.method(Date, 'now', () => now);
-  let cookie = '';
+  let onBookingCenter = false;
   let navigation;
   let tick;
   const posted = [];
+  const beacons = [];
+  const later = [];
   const tab = {
-    document: { body: {}, readyState: 'complete' },
+    closed: false,
+    document: { body: {} },
     location: {
       set href(url) { navigation = new URL(url, 'https://ranch.test'); },
-      get pathname() { if (redirectFailed) return '/api/stay/handoff'; throw new Error('Cross-origin tab'); },
+      get href() { if (onBookingCenter) throw new Error('Cross-origin tab'); return 'about:blank'; },
     },
   };
+  globalThis.fetch = async (url) => { beacons.push(new URL(url, 'https://ranch.test')); return new Response(null, { status: 204 }); };
   globalThis.window = {
     location: { protocol: 'https:' }, open: () => popupBlocked ? null : tab,
     setInterval: (fn) => { tick = fn; return 1; }, clearInterval: () => { tick = null; },
+    setTimeout: (fn, ms) => { later.push([fn, ms]); return 2; },
   };
   globalThis.document = {
-    get cookie() { return cookie.split(';')[0]; },
-    set cookie(value) { if (!cookiesBlocked) cookie = value; },
     body: { appendChild() {} },
     createElement(tag) {
       if (tag === 'input') return {};
       const fields = [];
-      return {
+      const form = {
         style: {}, appendChild(input) { fields.push([input.name, input.value]); },
-        submit() { posted.push(fields); }, remove() {},
+        submit() { posted.push({ action: form.action, target: form.target, fields }); }, remove() {},
       };
+      return form;
     },
   };
-  return { advance(ms) { now += ms; }, poll() { tick?.(); }, posted, cookie: () => cookie, navigation: () => navigation };
+  return { advance(ms) { now += ms; }, poll() { tick?.(); }, arrive() { onBookingCenter = true; }, posted, beacons, navigation: () => navigation,
+    // Runs the cart timer, checking it waits for BookingCenter to save the visit.
+    wait() { for (const [fn, ms] of later.splice(0)) { assert.equal(ms, 2_500); now += ms; fn(); } } };
 }
 
-afterEach(() => { rows.length = 0; delete globalThis.window; delete globalThis.document; });
+afterEach(() => { rows.length = 0; delete globalThis.window; delete globalThis.document; delete globalThis.fetch; });
 
-test('a fresh handoff records selected choices once, opens the dated room and posts adults before rooms', async (t) => {
+test('the handoff opens a fresh BookingCenter visit with a POST, then posts adults before rooms', async (t) => {
   const b = browser(t);
   const details = { source: 'rack', passes: 2, skiDays: 2, ticketPrice: 150, dogs: 2, total: 900 };
   assert.equal(bookOnBookingCenter({ ...stay, lines: [{ plan: 'K-TEST2', rooms: 1, adults: 2 }], details }), true);
-  const response = await GET(new NextRequest(b.navigation()));
-  assert.equal(response.status, 303);
-  const q = new URL(response.headers.get('location')).searchParams;
-  assert.equal(q.get('check_in_date'), '06-Dec-2026');
-  assert.equal(q.get('check_out_date'), '09-Dec-2026');
-  assert.equal(q.get('promo'), 'skistay');
-  assert.equal(q.get('room_type'), 'K');
+  // 1. BookingCenter's own date form, posted into the new tab: a stale session cookie can't ride along on it.
+  assert.equal(b.posted.length, 1);
+  assert.equal(b.posted[0].action, RESULTS);
+  assert.match(b.posted[0].target, /^rrbook\d+$/);
+  assert.deepEqual(Object.fromEntries(b.posted[0].fields),
+    { site: 'RIVERR', check_in_date: '06-Dec-2026', check_out_date: '09-Dec-2026', room_type: 'K', promo: 'skistay' });
+  // 2. Nothing more until their page has arrived.
+  b.poll();
+  assert.equal(b.posted.length, 1);
+  b.arrive();
+  b.poll();
+  // 3. A cart sent the moment their page shows bounces; it waits for BookingCenter to save the visit.
+  assert.equal(b.posted.length, 1);
+  b.wait();
+  assert.deepEqual(b.posted[1], { action: ITEMS, target: b.posted[0].target, fields: [['adult_K-TEST2', '2'], ['rooms_K-TEST2', '1']] });
+  // 4. The choices are logged once, by a beacon that never redirects.
+  assert.equal(b.beacons.length, 1);
+  const response = await GET(new NextRequest(b.beacons[0]));
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get('set-cookie'), null);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].outcome, 'Checkout requested');
+  assert.equal(rows[0].fields.Destination, 'Cart requested');
   assert.equal(rows[0].fields['Selected plans'], 'K-TEST2 · 1 room(s) · 2 guest(s)');
   assert.equal(rows[0].fields.Dogs, 2);
   assert.deepEqual([rows[0].fields.Passes, rows[0].fields['Ski days'], rows[0].fields['Per pass']], [2, 2, '$150.00']);
   assert.equal(rows[0].fields['Lift tickets'], undefined);
   assert.equal(rows[0].fields['Per ticket'], undefined);
   assert.equal(rows[0].fields['Quoted total'], '$900.00');
-  assert.match(b.cookie(), /; Path=\/; SameSite=Lax; Secure$/);
-  assert.doesNotMatch(b.cookie(), /expires|max-age/i);
-  b.poll();
-  assert.deepEqual(b.posted, [[['adult_K-TEST2', '2'], ['rooms_K-TEST2', '1']]]);
 });
 
 test('legacy fixed packages retain per-ticket pricing and room-only handoffs keep zero passes', async () => {
@@ -96,59 +115,62 @@ test('legacy fixed packages retain per-ticket pricing and room-only handoffs kee
   assert.equal(rows[1].fields['Per pass'], undefined);
 });
 
-test('a plain link starts the clock and repeated visits do not renew it', async (t) => {
+test('a guest who used BookingCenter earlier still gets the cart: no age limit on our side', (t) => {
   const b = browser(t);
-  const first = rememberBookingCenterVisit();
-  b.advance(75_000);
-  assert.equal(rememberBookingCenterVisit(), first);
-  b.advance(25_000);
+  bookOnBookingCenter(stay);
+  b.arrive();
+  b.poll();
+  b.wait();
+  b.advance(3 * 60 * 60_000);
   bookOnBookingCenter(stay);
   b.poll();
-  const response = await GET(new NextRequest(b.navigation(), { headers: { Cookie: 'rr_booking_started=' + first } }));
-  assert.equal(response.headers.get('set-cookie'), null);
-  const select = new URL(response.headers.get('location'));
-  assert.equal(select.pathname, '/02/chk_availability.php');
-  assert.equal(select.searchParams.get('room_type'), 'K');
-  assert.equal(select.searchParams.get('promo'), 'skistay');
-  assert.equal(rows[0].fields.Destination, 'Room selection');
-  assert.deepEqual(b.posted, []);
+  b.wait();
+  assert.deepEqual(b.posted.map((p) => p.action), [RESULTS, ITEMS, RESULTS, ITEMS]);
 });
 
-test('a delayed results page crossing the age limit skips the POST', (t) => {
+test('a BookingCenter page that never arrives leaves the guest on dated room selection', (t) => {
   const b = browser(t);
-  rememberBookingCenterVisit();
-  b.advance(98_000);
   bookOnBookingCenter(stay);
-  b.advance(3_000);
+  b.advance(20_000);
   b.poll();
-  assert.deepEqual(b.posted, []);
+  assert.equal(b.navigation().href.startsWith(RESULTS + '?'), true);
+  assert.equal(b.navigation().searchParams.get('room_type'), 'K');
+  assert.equal(b.navigation().searchParams.get('promo'), 'skistay');
+  assert.deepEqual(b.posted.map((p) => p.action), [RESULTS]);
 });
 
-test('unavailable first-party cookies leave the guest on room selection', (t) => {
-  const b = browser(t, { cookiesBlocked: true });
+test('a tab closed during the wait gets no cart', (t) => {
+  const b = browser(t);
   bookOnBookingCenter(stay);
+  b.arrive();
   b.poll();
-  assert.equal(b.navigation().searchParams.has('cart'), false);
-  assert.deepEqual(b.posted, []);
+  window.open().closed = true;
+  b.wait();
+  assert.deepEqual(b.posted.map((p) => p.action), [RESULTS]);
 });
 
-test('blocked popup remembers the visit and opens results in the current tab', (t) => {
+test('a room-only search posts no cart', (t) => {
+  const b = browser(t);
+  bookOnBookingCenter({ ...stay, lines: [] });
+  b.arrive();
+  b.poll();
+  b.wait();
+  assert.deepEqual(b.posted.map((p) => p.action), [RESULTS]);
+});
+
+test('a blocked popup opens dated results in the current tab and still logs once', async (t) => {
   const b = browser(t, { popupBlocked: true });
   assert.equal(bookOnBookingCenter(stay), false);
-  assert.equal(new URL(window.location.href, 'https://ranch.test').searchParams.get('promo'), 'skistay');
-  assert.match(b.cookie(), /^rr_booking_started=\d+;/);
-});
-
-test('a same-origin error page goes directly to dated BookingCenter results', (t) => {
-  const b = browser(t, { redirectFailed: true });
-  bookOnBookingCenter(stay);
-  b.poll();
-  assert.equal(b.navigation().hostname, 'book.bookingcenter.com');
-  assert.equal(b.navigation().searchParams.get('room_type'), 'K');
+  const here = new URL(window.location.href);
+  assert.equal(here.href.startsWith(RESULTS + '?'), true);
+  assert.equal(here.searchParams.get('promo'), 'skistay');
   assert.deepEqual(b.posted, []);
+  assert.equal(b.beacons.length, 1);
+  await GET(new NextRequest(b.beacons[0]));
+  assert.equal(rows[0].fields.Destination, 'Room selection');
 });
 
-test('ordinary links set the marker server-side, exclude unknown fields and log only actual navigations', async () => {
+test('ordinary links exclude unknown fields, set no cookie and log only actual navigations', async () => {
   const href = 'https://book.bookingcenter.com/02/chk_availability.php?check_in_date=06-Dec-2026&check_out_date=08-Dec-2026';
   const url = new URL(loggedBookingLink(href, { source: 'rooms', extraneous: 'discard' }), 'https://ranch.test');
   const prefetch = await GET(new NextRequest(url, { headers: { Purpose: 'prefetch' } }));
@@ -156,7 +178,7 @@ test('ordinary links set the marker server-side, exclude unknown fields and log 
   assert.equal(rows.length, 0);
   const response = await GET(new NextRequest(url));
   assert.equal(response.status, 303);
-  assert.match(response.headers.get('set-cookie'), /rr_booking_started=\d+/);
+  assert.equal(response.headers.get('set-cookie'), null);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].fields.Source, 'rooms');
   assert.equal(rows[0].fields.Destination, 'Room selection');

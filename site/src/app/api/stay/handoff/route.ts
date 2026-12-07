@@ -39,11 +39,10 @@ export async function GET(req: NextRequest) {
   const roomType = typeof fields.Room === 'string' ? fields.Room : undefined;
   await logSubmission({ form: 'booking-handoff', outcome: 'Checkout requested', saved: true, fields,
     maybeBot: /bot\b|spider|crawler/i.test(req.headers.get('user-agent') ?? '') ? 'Automated browser' : null });
+  // The cart handoff only reports here; its tab goes to BookingCenter itself (see components/booking/handoff.ts).
+  if (q.get('beacon') === '1') return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
   const response = NextResponse.redirect(bookingCenterUrl({ checkIn, checkOut, roomType, promo }), 303);
   response.headers.set('Cache-Control', 'no-store');
   response.headers.set('Referrer-Policy', 'no-referrer');
-  if (!req.cookies.has('rr_booking_started')) {
-    response.cookies.set('rr_booking_started', String(Date.now()), { path: '/', sameSite: 'lax', secure: req.nextUrl.protocol === 'https:' });
-  }
   return response;
 }

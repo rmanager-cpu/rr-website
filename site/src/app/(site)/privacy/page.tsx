@@ -5,7 +5,7 @@ import { business, fullAddress } from '@/content/site';
 import { breadcrumbSchema, JsonLd } from '@/lib/schema';
 
 // The privacy policy, written from what the site actually does (Nov 2026): forms that save to the database,
-// cookieless visit counts (Vercel Web Analytics, public pages only), booking and staff cookies, and hand-offs to BookingCenter, OpenTable and Toast.
+// cookieless visit counts (Vercel Web Analytics, public pages only), a staff sign-in cookie, and hand-offs to BookingCenter, OpenTable and Toast.
 // It covers what California's CalOPPA asks for (what we collect, who gets it, how to review or change it, how
 // changes are announced, an effective date, Do Not Track). Update EFFECTIVE and the matching section whenever
 // the site starts collecting something new (analytics, a newsletter sign-up, payments).
@@ -56,8 +56,8 @@ export default function PrivacyPage() {
               country and the kind of device, without cookies and without identifying you. We use the counts only to see which pages people find useful.
             </p>
             <p>
-              <strong>Cookies.</strong> When you open room booking, a session cookie remembers when you first opened it so we can take you to the right checkout step.
-              Staff use a sign-in cookie for internal tools. The public site sets no advertising or analytics cookies.
+              <strong>Cookies.</strong> The public site sets no advertising or analytics cookies. The only cookie we set is a sign-in cookie for staff using our
+              internal tools.
               The Wall keeps a copy of what you sent in your own browser, so you can see it again on that device.
             </p>
           </div>
