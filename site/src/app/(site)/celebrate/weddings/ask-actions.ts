@@ -3,6 +3,7 @@
 import { business } from '@/content/site';
 import { formFields, logSubmission } from '@/lib/form-log';
 import { mailReady, sendStaffMail } from '@/lib/mail';
+import { randomLetterBot, SCRAMBLED } from '@/lib/random-letters';
 import { sendToVenio } from '@/lib/venio-leads';
 
 export type AskState = { ok: boolean; message: string } | null;
@@ -14,12 +15,15 @@ const s = (f: FormData, k: string, max: number) => String(f.get(k) ?? '').trim()
 // packet form are embedded. Each send becomes a lead in Venio by itself (lib/venio-leads.ts), is emailed to events@
 // (reply goes straight to the couple) and is recorded in the form log (/admin/submissions). Nothing is dropped, and
 // each of the three works without the others. There is no hidden anti-spam box: a phone's autofill can fill one in for a real person (Alex, 2026-12-05).
+// The random-letter spam bot bounces before any of it (lib/random-letters.ts): nothing goes to Venio or events@.
 export async function askAboutDate(_prev: AskState, f: FormData): Promise<AskState> {
   const fields = formFields(f);
-  const no = async (message: string) => {
-    await logSubmission({ form: 'wedding-date', outcome: message, saved: false, fields });
+  const no = async (message: string, maybeBot?: string) => {
+    await logSubmission({ form: 'wedding-date', outcome: message, saved: false, maybeBot, fields });
     return { ok: false, message };
   };
+  const bot = randomLetterBot(fields);
+  if (bot) return no(SCRAMBLED, bot);
 
   const name = s(f, 'name', 120);
   const email = s(f, 'email', 160);

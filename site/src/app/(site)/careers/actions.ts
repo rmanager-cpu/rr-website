@@ -4,6 +4,7 @@ import { dbReady } from '@/lib/db/pool';
 import { addApplication } from '@/lib/events/store';
 import { DEPARTMENTS, type ApplicationDetails } from '@/lib/events/types';
 import { formFields, logSubmission } from '@/lib/form-log';
+import { randomLetterBot, SCRAMBLED } from '@/lib/random-letters';
 import { CERTS, DAYS, SEASONS, SHIFTS } from './options';
 
 export type ApplyState = { ok: boolean; message: string } | null;
@@ -33,9 +34,16 @@ function sniff(b: Buffer): string | null {
 // Nothing anyone sends is ever dropped (management's rule, 2026-11-12). Every send is recorded in the form
 // log (/admin/submissions) exactly as typed, including one sent back to fix something.
 // There is no hidden anti-spam box: a phone's autofill can fill one in for a real person (Alex, 2026-12-05).
+// The random-letter spam bot bounces before anything is saved (lib/random-letters.ts); the log keeps a line.
 export async function apply(_prev: ApplyState, form: FormData): Promise<ApplyState> {
+  const fields = formFields(form);
+  const bot = randomLetterBot(fields);
+  if (bot) {
+    await logSubmission({ form: 'careers', outcome: SCRAMBLED, saved: false, maybeBot: bot, fields });
+    return { ok: false, message: SCRAMBLED };
+  }
   const r = await check(form);
-  await logSubmission({ form: 'careers', outcome: r.message, saved: r.saved, fields: formFields(form) });
+  await logSubmission({ form: 'careers', outcome: r.message, saved: r.saved, fields });
   return { ok: r.ok, message: r.message };
 }
 
