@@ -14,8 +14,9 @@ type NightOff = {
 };
 
 export const nightOff: NightOff = {
-  // Management, 2026-12-15: restaurant closed for the staff party; the bar opens to guests at 8 PM.
-  date: '2026-12-15',
+  // Off. Last used 2026-12-15 (staff party: kitchen closed, bar open to guests at 8 PM); taken down
+  // Dec 16 at management's word.
+  date: null,
   barOpens: '20:00',
   daysAhead: 2,
 };
