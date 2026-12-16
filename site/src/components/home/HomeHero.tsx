@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { business } from '@/content/site';
+import { NightOffNotice } from './NightOffNotice';
 
 /*
  * The home hero: night on the Truckee turning into first light as you scroll. A tall track holds a
@@ -155,6 +156,8 @@ export function HomeHero() {
             <span className="sr-only">, {business.tagline.replace('&', 'and')}</span>
           </h1>
           <p className="hm-hero__sub" aria-hidden="true">Lodge &amp; Restaurant</p>
+          {/* A night we close for something of our own (content/night-off.ts): off the rest of the time */}
+          <NightOffNotice />
         </div>
         <nav className="hm-hero__actions" aria-label="Stay, dine or celebrate">
           <Link className="hm-hero__go" href="/stay">Stay</Link>

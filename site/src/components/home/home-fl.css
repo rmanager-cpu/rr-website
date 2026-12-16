@@ -53,6 +53,22 @@
   .hm-hero__name, .hm-hero__sub { animation: none; }
 }
 
+/* A night we close for something of our own (components/home/NightOffNotice.tsx, content/night-off.ts):
+   a small card under "Lodge & Restaurant" on the first screen, in the same dark frosted glass as
+   Stay | Dine | Celebrate, with a gold hairline, a gold label and the headline's second half in amber. */
+.hm-off { display: grid; justify-items: center; gap: 8px; width: min(100%, 34rem); margin-top: clamp(20px, 3.6vh, 40px); padding: clamp(16px, 2.4vh, 24px) clamp(20px, 3vw, 34px); border: 1px solid rgba(224, 145, 58, 0.55); border-radius: 18px; background: rgba(14, 13, 11, 0.62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 10px 40px rgba(14, 13, 11, 0.3); animation: fl-rise var(--slower) var(--ease) 320ms both; }
+.hm-off > p { margin: 0; }
+.hm-off__when { font-size: var(--fs-label); font-weight: 700; letter-spacing: 0.26em; text-transform: uppercase; color: var(--amber); }
+.hm-off__head { font-family: var(--font-display), Georgia, serif; font-size: clamp(1.6rem, 2.6vw, 2.2rem); line-height: 1.1; color: var(--snow); text-wrap: balance; }
+.hm-off__head em { font-style: italic; color: var(--amber); }
+.hm-off__line { max-width: 28em; font-size: clamp(0.88rem, 1.1vw, 0.98rem); line-height: 1.5; color: rgba(247, 249, 250, 0.88); text-wrap: pretty; }
+@media (max-width: 640px) {
+  .hm-off { gap: 6px; border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-off { animation: none; }
+}
+
 /* ---------- leftover Thanksgiving (components/home/TurkeyBand.tsx), around the sale day only ----------
    A white card on the Palisades wash straight after the hero: the plate photo with Coming up's date tab,
    then the plate, the day, the price and the way in. Coming up's own top padding spaces what follows. */
