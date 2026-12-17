@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/content/site';
 import { takeout } from '@/content/takeout';
-import { listPages } from '@/lib/events/store';
+import { listPages, listSeries } from '@/lib/events/store';
 import { dishHasPage, listMenus } from '@/lib/menus/store';
 
 // Indexable pages only: placeholders (Wine, Spaces, empty event pages, and Order online while takeout is off)
@@ -28,7 +28,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ['/visit', 0.6, 'yearly'],
     ['/privacy', 0.2, 'yearly'],
   ];
-  const pages = (await listPages()).filter((p) => p.layout !== 'standard' || p.body?.trim() || p.summary?.trim());
+  // Event pages whose every date was unpublished redirect to the calendar (dine/happening/[slug]), so they're out too.
+  const series = await listSeries();
+  const takenDown = (id: string) => series.some((s) => s.pageId === id) && !series.some((s) => s.pageId === id && s.status === 'published');
+  const pages = (await listPages()).filter((p) => (p.layout !== 'standard' || p.body?.trim() || p.summary?.trim()) && !takenDown(p.id));
   const menus = await listMenus();
   // Signature dish pages: only dishes with a page (ticked and with a story), once each, on a menu on the site.
   const dishes = new Set(menus.filter((m) => m.kind !== 'banquet').flatMap((m) => m.sections.flatMap((s) => s.items.filter((i) => !i.hidden && dishHasPage(i.dish)).map((i) => i.dish.slug))));

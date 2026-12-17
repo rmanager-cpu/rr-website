@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ApresSection } from '@/components/ApresSection';
 import { CONCERT_RECAP, ConcertCollage } from '@/components/ConcertCollage';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -46,6 +46,10 @@ export default async function EventDetail({ params }: { params: { slug: string }
   if (!page) notFound();
   const all = await listSeries();
   const mine = all.filter((s) => s.pageId === page.id && s.status === 'published');
+  // Every date on this page has been unpublished in the editor (Prime Rib Night, done for the season Dec
+  // 2026): send visitors to the calendar rather than show an event that isn't on. Pages that never had
+  // dates are left alone. Publishing a date again brings the page back.
+  if (!mine.length && all.some((s) => s.pageId === page.id)) redirect('/dine/happening');
   const today = todayInTahoe();
   const hol = holidayDates(all);
   const upcoming = mine.flatMap((s) => datesOf(s, today, addDays(today, 120), hol).map((d) => ({ s, d }))).sort((a, b) => a.d.localeCompare(b.d));
