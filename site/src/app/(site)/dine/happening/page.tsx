@@ -26,7 +26,7 @@ const real = (s: string | null | undefined) => (s && s.trim() && !/lorem ipsum/i
 export const metadata: Metadata = {
   title: 'Events, Live Music & Happy Hour in Tahoe City',
   description:
-    'What’s on at River Ranch in Tahoe City: happy hour Monday to Friday 3–5 PM, Prime Rib Thursdays, live music on the riverside patio, holiday dinners and community events.',
+    'What’s on at River Ranch in Tahoe City: happy hour Monday to Friday 3–5 PM, live music on the riverside patio, holiday dinners and community events.',
   alternates: { canonical: '/dine/happening' },
 };
 

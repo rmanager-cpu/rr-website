@@ -178,22 +178,6 @@
       "note": "At the bar, dine-in. No happy hour on major holidays."
     },
     {
-      "page": "prime-rib-night",
-      "title": "Prime Rib Night",
-      "category": "food",
-      "starts_on": "2026-10-29",
-      "ends_on": null,
-      "start_time": null,
-      "end_time": null,
-      "repeat": "weekly",
-      "weekdays": [
-        4
-      ],
-      "skip_holidays": true,
-      "skip_dates": [],
-      "note": "More details to come."
-    },
-    {
       "page": "zombie-karaoke",
       "title": "Zombie Karaoke",
       "category": "music",
