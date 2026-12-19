@@ -30,7 +30,9 @@ export default async function EditMenu({ params }: { params: { slug: string } })
       </div>
       {template && <p className="note">This is the template. New {menu.kind} menus start as a copy of it, so changes here only affect future menus.</p>}
       {!ready && <p className="note">The menu database isn’t connected yet, so changes can’t save.</p>}
-      <p className="help">A dish’s name, description and tags are shared: change them here and they change on every menu the dish is on. Prices are just for this menu.</p>
+      <p className="help">{menu.kind === 'regular'
+        ? 'A dish’s name, description and tags are shared: change them here and they change on every menu the dish is on. Prices are just for this menu.'
+        : 'Every dish here belongs to this menu alone: changes stay here and never reach the template or another menu.'}</p>
 
       {/* One box per section: the section's name opens its own editor, then a tidy list of dishes. Tap a dish
           and its editor opens right under it; one thing open at a time. */}

@@ -1,5 +1,6 @@
 import 'server-only';
 import seed from '@/content/seed-menus.json';
+import type { PoolClient } from 'pg';
 import { db, dbReady } from '@/lib/db/pool';
 import { todayInTahoe } from '@/lib/events/recurrence';
 
@@ -133,6 +134,37 @@ async function need() {
   if (!(await dbReady())) throw new Error('The menu database is not connected yet, so changes cannot be saved.');
 }
 
+/**
+ * Holiday and banquet menus never share a dish record with another menu. A dish's name and tags live on the
+ * dish, and these menus start as copies of a template and then get rewritten dish by dish: when they shared,
+ * renaming New Year's Eve's entrée to scallops also renamed Christmas's halibut (Dec 19, 2026). So before an
+ * event menu's item is changed, and as it's added, it gets its own copy of the dish if anything else uses it.
+ * Regular menus keep sharing on purpose: a dish on both the dinner and bar menus is one dish.
+ */
+async function ownDishIfEventMenu(c: PoolClient, itemId: string) {
+  const { rows: [it] } = await c.query(
+    `select m.kind, m.slug as menu_slug, d.id, d.slug, d.name, d.description, d.tags, d.raw, d.photo
+       from site_menu_items i
+       join site_menu_sections s on s.id = i.section_id
+       join site_menus m on m.id = s.menu_id
+       join site_dishes d on d.id = i.dish_id
+      where i.id = $1`,
+    [itemId],
+  );
+  if (!it || (it.kind !== 'holiday' && it.kind !== 'banquet')) return;
+  const { rows: others } = await c.query('select 1 from site_menu_items where dish_id = $1 and id <> $2 limit 1', [it.id, itemId]);
+  if (!others.length) return;
+  const base = `${it.menu_slug}-${it.slug}`.slice(0, 120);
+  let slug = base;
+  for (let n = 2; (await c.query('select 1 from site_dishes where slug = $1', [slug])).rows.length; n++) slug = `${base}-${n}`;
+  // The copy has no page of its own: a signature dish's page stays with the original.
+  const { rows: [copy] } = await c.query(
+    'insert into site_dishes (slug, name, description, tags, raw, photo) values ($1,$2,$3,$4,$5,$6) returning id',
+    [slug, it.name, it.description, it.tags, it.raw, it.photo],
+  );
+  await c.query('update site_menu_items set dish_id = $1 where id = $2', [copy.id, itemId]);
+}
+
 export async function saveItem(itemId: string, v: { name: string; description: string | null; tags: string[]; raw: boolean; prices: Price[]; priceNote: string | null; hidden: boolean; sort: number; page?: { signature: boolean; story: string | null; photo: string | null } }) {
   await need();
   const c = await db().connect();
@@ -140,6 +172,7 @@ export async function saveItem(itemId: string, v: { name: string; description: s
     await c.query('begin');
     const { rows: before } = await c.query('select description, print from site_menu_items where id=$1', [itemId]);
     if (!before[0]) throw new Error('That item no longer exists.');
+    await ownDishIfEventMenu(c, itemId);
     // Not gluten free on this menu: leaving the box empty mustn't clear the mark on the dish's other
     // menus, and ticking it means this menu's version is gluten free after all.
     let tags = v.tags;
@@ -171,7 +204,8 @@ export async function addItem(sectionId: string, v: { name: string; slug: string
     await c.query('begin');
     let { rows } = await c.query('select id from site_dishes where slug=$1', [v.slug]);
     if (!rows[0]) ({ rows } = await c.query('insert into site_dishes (slug, name, description) values ($1,$2,$3) returning id', [v.slug, v.name, v.description]));
-    await c.query('insert into site_menu_items (section_id, dish_id, sort, prices) values ($1,$2,(select coalesce(max(sort),0)+1 from site_menu_items where section_id=$1),$3)', [sectionId, rows[0].id, JSON.stringify(v.prices)]);
+    const { rows: [item] } = await c.query('insert into site_menu_items (section_id, dish_id, sort, prices) values ($1,$2,(select coalesce(max(sort),0)+1 from site_menu_items where section_id=$1),$3) returning id', [sectionId, rows[0].id, JSON.stringify(v.prices)]);
+    await ownDishIfEventMenu(c, item.id);
     await c.query('commit');
   } catch (e) {
     await c.query('rollback');
@@ -216,10 +250,12 @@ export async function newEventMenu(kind: 'holiday' | 'banquet', name: string, in
     const { rows: sections } = await c.query('select * from site_menu_sections where menu_id=$1 order by sort', [tpl.id]);
     for (const s of sections) {
       const { rows: [copy] } = await c.query('insert into site_menu_sections (menu_id, name, note, sort, print) values ($1,$2,$3,$4,$5) returning id', [menu.id, s.name, s.note, s.sort, s.print]);
-      await c.query(
-        'insert into site_menu_items (section_id, dish_id, sort, prices, price_note, description, hidden, print) select $1, dish_id, sort, prices, price_note, description, hidden, print from site_menu_items where section_id=$2',
+      const { rows: items } = await c.query(
+        'insert into site_menu_items (section_id, dish_id, sort, prices, price_note, description, hidden, print) select $1, dish_id, sort, prices, price_note, description, hidden, print from site_menu_items where section_id=$2 returning id',
         [copy.id, s.id],
       );
+      // Each dish becomes this menu's own, so editing it never reaches the template or a sibling menu.
+      for (const i of items) await ownDishIfEventMenu(c, i.id);
     }
     await c.query('commit');
     return slug;
