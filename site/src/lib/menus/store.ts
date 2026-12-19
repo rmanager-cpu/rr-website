@@ -141,9 +141,9 @@ async function need() {
  * event menu's item is changed, and as it's added, it gets its own copy of the dish if anything else uses it.
  * Regular menus keep sharing on purpose: a dish on both the dinner and bar menus is one dish.
  */
-async function ownDishIfEventMenu(c: PoolClient, itemId: string) {
+async function ownDishIfEventMenu(c: PoolClient, itemId: string): Promise<{ event: boolean; copiedPage: boolean }> {
   const { rows: [it] } = await c.query(
-    `select m.kind, m.slug as menu_slug, d.id, d.slug, d.name, d.description, d.tags, d.raw, d.photo
+    `select m.kind, m.slug as menu_slug, d.id, d.slug, d.name, d.description, d.tags, d.raw, d.photo, d.signature
        from site_menu_items i
        join site_menu_sections s on s.id = i.section_id
        join site_menus m on m.id = s.menu_id
@@ -151,18 +151,46 @@ async function ownDishIfEventMenu(c: PoolClient, itemId: string) {
       where i.id = $1`,
     [itemId],
   );
-  if (!it || (it.kind !== 'holiday' && it.kind !== 'banquet')) return;
+  if (!it || (it.kind !== 'holiday' && it.kind !== 'banquet')) return { event: false, copiedPage: false };
   const { rows: others } = await c.query('select 1 from site_menu_items where dish_id = $1 and id <> $2 limit 1', [it.id, itemId]);
-  if (!others.length) return;
-  const base = `${it.menu_slug}-${it.slug}`.slice(0, 120);
-  let slug = base;
-  for (let n = 2; (await c.query('select 1 from site_dishes where slug = $1', [slug])).rows.length; n++) slug = `${base}-${n}`;
+  if (!others.length) return { event: true, copiedPage: false };
   // The copy has no page of its own: a signature dish's page stays with the original.
   const { rows: [copy] } = await c.query(
     'insert into site_dishes (slug, name, description, tags, raw, photo) values ($1,$2,$3,$4,$5,$6) returning id',
-    [slug, it.name, it.description, it.tags, it.raw, it.photo],
+    [await freeDishSlug(c, `${it.menu_slug}-${it.slug}`), it.name, it.description, it.tags, it.raw, it.photo],
   );
   await c.query('update site_menu_items set dish_id = $1 where id = $2', [copy.id, itemId]);
+  return { event: true, copiedPage: it.signature };
+}
+
+async function freeDishSlug(c: PoolClient, want: string) {
+  const base = want.slice(0, 120);
+  let slug = base;
+  for (let n = 2; (await c.query('select 1 from site_dishes where slug = $1', [slug])).rows.length; n++) slug = `${base}-${n}`;
+  return slug;
+}
+
+/** "Mary’s Half Chicken" and "marys half chicken" are the same name. */
+const plainName = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
+
+/**
+ * The dish already on file under this name, if there is one. It goes by the name the dish has NOW: a slug
+ * keeps the dish's first name forever, so matching on it brought up "Coke Zero" for "Diet Pepsi" and the
+ * holiday template's "Day Boat Scallops" for "Black Cod". A dish only event menus use is never picked up.
+ */
+async function dishOnFile(c: PoolClient, name: string, slug: string): Promise<string | null> {
+  const { rows } = await c.query(
+    `select d.id, d.name, d.slug, count(m.id) filter (where m.kind = 'regular')::int as regular
+       from site_dishes d
+       left join site_menu_items i on i.dish_id = d.id
+       left join site_menu_sections s on s.id = i.section_id
+       left join site_menus m on m.id = s.menu_id
+      group by d.id
+     having count(m.id) = 0 or count(m.id) filter (where m.kind = 'regular') > 0`,
+  );
+  const same = rows.filter((d) => plainName(d.name) === plainName(name));
+  same.sort((a, b) => Number(b.slug === slug) - Number(a.slug === slug) || b.regular - a.regular);
+  return same[0]?.id ?? null;
 }
 
 export async function saveItem(itemId: string, v: { name: string; description: string | null; tags: string[]; raw: boolean; prices: Price[]; priceNote: string | null; hidden: boolean; sort: number; page?: { signature: boolean; story: string | null; photo: string | null } }) {
@@ -172,7 +200,7 @@ export async function saveItem(itemId: string, v: { name: string; description: s
     await c.query('begin');
     const { rows: before } = await c.query('select description, print from site_menu_items where id=$1', [itemId]);
     if (!before[0]) throw new Error('That item no longer exists.');
-    await ownDishIfEventMenu(c, itemId);
+    const own = await ownDishIfEventMenu(c, itemId);
     // Not gluten free on this menu: leaving the box empty mustn't clear the mark on the dish's other
     // menus, and ticking it means this menu's version is gluten free after all.
     let tags = v.tags;
@@ -185,8 +213,9 @@ export async function saveItem(itemId: string, v: { name: string; description: s
     const { rows } = await c.query('update site_menu_items set prices=$1, price_note=$2, hidden=$3, sort=$4, description=$5 where id=$6 returning dish_id', [JSON.stringify(v.prices), v.priceNote, v.hidden, v.sort, ownWording ? v.description ?? '' : null, itemId]);
     await c.query('update site_dishes set name=$1, tags=$2, raw=$3, updated_at=now() where id=$4', [v.name, tags, v.raw, rows[0].dish_id]);
     if (!ownWording) await c.query('update site_dishes set description=$1 where id=$2', [v.description, rows[0].dish_id]);
-    // The dish's own page belongs to the dish, like its name: shared by every menu it's on.
-    if (v.page) await c.query('update site_dishes set signature=$1, story=$2, photo=$3 where id=$4', [v.page.signature, v.page.story, v.page.photo, rows[0].dish_id]);
+    // The dish's own page belongs to the dish, like its name: shared by every menu it's on. When this save
+    // just made the menu its own copy, the page stays with the original, so there's never a second one.
+    if (v.page && !own.copiedPage) await c.query('update site_dishes set signature=$1, story=$2, photo=$3 where id=$4', [v.page.signature, v.page.story, v.page.photo, rows[0].dish_id]);
     await c.query('update site_menus m set updated_at=now() from site_menu_sections s, site_menu_items i where i.id=$1 and s.id=i.section_id and m.id=s.menu_id', [itemId]);
     await c.query('commit');
   } catch (e) {
@@ -202,10 +231,16 @@ export async function addItem(sectionId: string, v: { name: string; slug: string
   const c = await db().connect();
   try {
     await c.query('begin');
-    let { rows } = await c.query('select id from site_dishes where slug=$1', [v.slug]);
-    if (!rows[0]) ({ rows } = await c.query('insert into site_dishes (slug, name, description) values ($1,$2,$3) returning id', [v.slug, v.name, v.description]));
-    const { rows: [item] } = await c.query('insert into site_menu_items (section_id, dish_id, sort, prices) values ($1,$2,(select coalesce(max(sort),0)+1 from site_menu_items where section_id=$1),$3) returning id', [sectionId, rows[0].id, JSON.stringify(v.prices)]);
-    await ownDishIfEventMenu(c, item.id);
+    let dishId = await dishOnFile(c, v.name, v.slug);
+    if (!dishId) {
+      const { rows: [made] } = await c.query('insert into site_dishes (slug, name, description) values ($1,$2,$3) returning id', [await freeDishSlug(c, v.slug), v.name, v.description]);
+      dishId = made.id;
+    }
+    const { rows: [item] } = await c.query('insert into site_menu_items (section_id, dish_id, sort, prices) values ($1,$2,(select coalesce(max(sort),0)+1 from site_menu_items where section_id=$1),$3) returning id', [sectionId, dishId, JSON.stringify(v.prices)]);
+    // An event menu starts from the dish on file (its tags, its wording) but says what was typed here.
+    if ((await ownDishIfEventMenu(c, item.id)).event) {
+      await c.query('update site_dishes d set name=$1, description=coalesce($2, d.description) from site_menu_items i where i.id=$3 and d.id=i.dish_id', [v.name, v.description, item.id]);
+    }
     await c.query('commit');
   } catch (e) {
     await c.query('rollback');
