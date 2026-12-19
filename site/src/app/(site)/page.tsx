@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { HomeHero } from '@/components/home/HomeHero';
 import { PrimeRibBand } from '@/components/home/PrimeRibBand';
+import { TakeoutBand } from '@/components/home/TakeoutBand';
 import { TurkeyBand } from '@/components/home/TurkeyBand';
 import { buildComingUp } from '@/components/home/comingUp';
 import { spoken } from '@/components/calendar/days';
@@ -54,6 +55,8 @@ export default async function Home() {
       <PrimeRibBand />
       {/* Ski & Stay banner (headline, the package, four lift tickets): only while a package is live and management has it on (/admin/ski) */}
       <SkiHomeCard />
+      {/* Takeout and delivery (content/takeout.ts): "Did you know we deliver?" while online ordering is on */}
+      <TakeoutBand />
 
       {/* 2. Coming up: the next big events staff picked in the editor, then the river cam */}
       <section className="section hm-next" id="today" aria-labelledby="today-h">

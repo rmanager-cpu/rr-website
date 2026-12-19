@@ -81,6 +81,27 @@
 .hm-turkey__title { font-size: clamp(2.7rem, 4.6vw, 4.6rem); }
 .hm-turkey__plate { max-width: 30em; font-size: var(--fs-lede); line-height: 1.5; text-wrap: pretty; }
 .hm-turkey__when { font-family: var(--font-display), Georgia, serif; font-size: clamp(1.45rem, 2vw, 1.9rem); line-height: 1.15; }
+/* ---------- takeout and delivery (components/home/TakeoutBand.tsx), while content/takeout.ts has it on ----------
+   The turkey band's white card on the wash, a little shorter, with the photo on the right. */
+.hm-togo { padding-block: clamp(48px, 6vw, 96px) 0; background: transparent; }
+.hm-togo__card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--white); border: 1px solid var(--rule); box-shadow: var(--shadow); }
+.hm-togo__card .hm-togo__photo { order: 2; aspect-ratio: auto; min-height: 380px; }
+.hm-togo__photo > img { object-position: 50% 50%; }
+.hm-togo__body { display: grid; align-content: center; justify-items: start; gap: 16px; padding: clamp(28px, 4.4vw, 64px); }
+.hm-togo__body > * { margin: 0; }
+.hm-togo__title { font-size: clamp(2.5rem, 4.2vw, 4.2rem); }
+.hm-togo__line { max-width: 30em; font-size: var(--fs-lede); line-height: 1.5; text-wrap: pretty; }
+.hm-togo__price { display: grid; gap: 4px; }
+.hm-togo__price > p { margin: 0; }
+.hm-togo__fine { font-size: 0.82rem; line-height: 1.45; color: var(--muted); }
+.hm-togo .btn-row { margin-top: 4px; }
+@media (max-width: 860px) {
+  .hm-togo__card { grid-template-columns: minmax(0, 1fr); }
+  .hm-togo__card .hm-togo__photo { order: 0; aspect-ratio: 16 / 10; min-height: 0; }
+  .hm-togo__body { gap: 12px; padding: 26px 22px 28px; }
+  .hm-togo .btn { padding-inline: 20px; }
+}
+
 /* The price by category (dine in or takeout, delivery with its fee) and the fine print right under it. */
 .hm-turkey__price { display: grid; gap: 6px; }
 .hm-turkey__price > * { margin: 0; }
