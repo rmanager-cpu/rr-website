@@ -54,15 +54,15 @@ export const hours = {
   breakfast: { label: 'Weekend breakfast', days: 'Saturday & Sunday', time: '8–11:30 AM', opens: '08:00', closes: '11:30', dayList: ['Saturday', 'Sunday'] },
 } as const;
 
-/** Christmas Eve, Christmas Day, New Year's Eve and New Year's Day: dinner only, from 3 PM. No breakfast, no
+/** Christmas Eve, Christmas Day, New Year's Eve and New Year's Day: dinner only, 3 to 9 PM. No breakfast, no
  *  lunch, no happy hour (management, 2026-12-19). The same four dates every year; the calendar, the holiday
  *  pages, the home page cards, the footer, the Visit page and the structured data all read this. OpenTable's
  *  special days are set to match by hand. */
 export const holidayHours = {
   monthDays: ['12-24', '12-25', '12-31', '01-01'],
   name: 'Christmas and New Year’s, eves included',
-  line: 'Dinner only, from 3 PM',
-  time: 'From 3 PM',
+  line: 'Dinner only, 3 to 9 PM',
+  time: '3–9 PM',
   opens: '15:00',
   closes: '21:00',
 } as const;

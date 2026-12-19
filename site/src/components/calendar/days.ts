@@ -121,7 +121,7 @@ export function buildDays(series: EventSeries[], pages: EventPage[], today: stri
     // The regular hours, unless the place is closed to the public that day. On the dinner-only holidays
     // dinner starts early and nothing else is served, weekend or not.
     if (!closed && dinnerOnly) {
-      events.push({ key: `dinner-${date}`, title: hours.dinner.label, time: holidayHours.time, chip: 'plain', chipLabel: 'Dinner only', href: '/dine/menus', line: null, music: false, regular: true, category: null, sort: holidayHours.opens });
+      events.push({ key: `dinner-${date}`, title: hours.dinner.label, time: spoken(holidayHours.time), chip: 'plain', chipLabel: 'Dinner only', href: '/dine/menus', line: null, music: false, regular: true, category: null, sort: holidayHours.opens });
     } else if (!closed) {
       if (wd >= 6) {
         events.push({ key: `breakfast-${date}`, title: hours.breakfast.label, time: spoken(hours.breakfast.time), chip: 'plain', chipLabel: 'Every weekend', href: '/dine/menus', line: null, music: false, regular: true, category: null, sort: hours.breakfast.opens });
@@ -137,7 +137,7 @@ export function buildDays(series: EventSeries[], pages: EventPage[], today: stri
 
     let mood: string;
     if (closed) mood = 'Closed to the public today for a private event.';
-    else if (dinnerOnly) mood = 'A big day on the river. Dinner only, from three.';
+    else if (dinnerOnly) mood = 'A big day on the river. Dinner only, three to nine.';
     else if (cats.includes('holiday')) mood = 'A big day on the river.';
     else if (music) mood = 'The bar gets loud tonight.';
     else if (cats.includes('off-site')) mood = 'Find us out on the town.';
