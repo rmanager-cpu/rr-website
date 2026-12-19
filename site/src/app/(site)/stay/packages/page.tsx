@@ -37,7 +37,6 @@ export default function PackagesPage() {
           <p className="lede" data-reveal data-reveal-delay="300">The closest lodging to Palisades Tahoe’s Alpine Meadows base, with the bar downstairs for after.</p>
           <div className="btn-row" data-reveal data-reveal-delay="450">
             <a href="#book" className="btn">Book a room</a>
-            <a href="#deals" className="btn btn--ghost">Stay &amp; Dine</a>
           </div>
         </div>
       </section>
@@ -64,25 +63,6 @@ export default function PackagesPage() {
           <figure className="frame frame--tall" data-reveal="clip">
             <Image src={homePhotos.skiRoom.src} alt={homePhotos.skiRoom.alt} fill sizes="(max-width: 860px) 100vw, 600px" />
           </figure>
-        </div>
-      </section>
-
-      <section className="section section--frost" id="deals" aria-labelledby="deals-h">
-        <div className="container">
-          <div className="section-head">
-            <p className="label label--accent" data-reveal>Right now</p>
-            <Lines id="deals-h" className="display-l" lines={['Stay & Dine,', <em key="p">weeknights.</em>]} />
-          </div>
-          <article className="card sty-package" data-reveal>
-            <div className="card__body">
-              <h3 className="display-m">$99 rooms, <em>20% off dinner.</em></h3>
-              <p className="lede">Book a Monday through Thursday night with the code <b>STAYDINE</b>: a $99 room, and 20% off your dinner tab downstairs. Through December 10. Not on Thanksgiving.</p>
-              <p className="btn-row">
-                <a className="btn" href="/stay/packages?promo=staydine#book">Book with STAYDINE</a>
-                <a className="btn btn--ghost" href={`tel:${business.phoneE164}`}>Call {business.phone}</a>
-              </p>
-            </div>
-          </article>
         </div>
       </section>
 
