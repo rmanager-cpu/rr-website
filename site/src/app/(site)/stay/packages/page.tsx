@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { ApresSection } from '@/components/ApresSection';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ShortStays } from '@/components/ShortStays';
+import { shortStayNights } from '@/lib/bookingcenter/short-stays';
 import { SkiStayOffers } from '@/components/SkiStayOffers';
 import { Lines } from '@/components/fl/Lines';
 import { homePhotos, photos } from '@/content/photos';
@@ -22,7 +23,9 @@ export const metadata: Metadata = {
 // when staff publish or end one (the admin actions revalidate this page).
 export const revalidate = 300;
 
-export default function PackagesPage() {
+export default async function PackagesPage() {
+  // The Short stays button shows only while the section below has nights to list (the scan is cached).
+  const shortStaysOpen = (await shortStayNights()).length > 0;
   return (
     <>
       <JsonLd data={breadcrumbSchema('Packages', '/stay/packages')} />
@@ -38,6 +41,8 @@ export default function PackagesPage() {
           <p className="lede" data-reveal data-reveal-delay="300">The closest lodging to Palisades Tahoe’s Alpine Meadows base, with the bar downstairs for after.</p>
           <div className="btn-row" data-reveal data-reveal-delay="450">
             <a href="#book" className="btn">Book a room</a>
+            {shortStaysOpen && <a href="#short-stays" className="btn btn--ghost">Short stays</a>}
+            <a href="#ski-deal" className="btn btn--ghost">Ski &amp; Stay discounts</a>
           </div>
         </div>
       </section>
