@@ -2,6 +2,8 @@
 // reads all come from here, so the name, address, phone and hours always match each other.
 // (When the staff editor exists, these move to the Supabase hub and this file becomes the fallback.)
 
+import { takeout } from './takeout';
+
 export const SITE_URL = 'https://www.riverranchlodge.com';
 
 export const business = {
@@ -84,6 +86,9 @@ export const sections: Section[] = [
       { href: '/dine/menus', label: 'Menus' },
       { href: '/dine/wine', label: 'Wine' },
       { href: '/dine/happening', label: 'Happening' },
+      // Takeout and delivery (content/takeout.ts), management Dec 18 2026: findable from every Dine page,
+      // while ordering is on.
+      ...(takeout.on ? [{ href: '/dine/menus/order', label: 'Order online' }] : []),
     ],
     action: { href: business.links.reserveTable, label: 'Reserve a table' },
   },

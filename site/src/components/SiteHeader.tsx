@@ -180,7 +180,8 @@ export function SiteHeader({ variant = 'solid', solidAfter = 0.04 }: Props) {
             <ul className="section-tabs__list">
               {section.tabs.map((t) => (
                 <li key={t.href}>
-                  <Link href={t.href} aria-current={path === t.href ? 'page' : isCurrent(path, t.href) ? 'true' : undefined}>
+                  {/* A page that is a tab of its own (Order online, under /dine/menus) doesn't also light its parent tab. */}
+                  <Link href={t.href} aria-current={path === t.href ? 'page' : isCurrent(path, t.href) && !section.tabs.some((o) => o.href === path) ? 'true' : undefined}>
                     {t.label}
                   </Link>
                 </li>
