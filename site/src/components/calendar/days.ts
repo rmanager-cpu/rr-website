@@ -2,7 +2,7 @@
 // events calendar (published series only) and the regular hours in content/site.ts. Pure: the page
 // passes in the data and "today", and gets back plain objects it can hand to the client calendar.
 import { homePhotos, photos } from '@/content/photos';
-import { hours } from '@/content/site';
+import { holidayHours, hours, isDinnerOnlyHoliday } from '@/content/site';
 import { addDays, formatDate, isoWeekday, occurrences, timeRange, weekdaysPhrase } from '@/lib/events/recurrence';
 import type { Category, EventPage, EventSeries } from '@/lib/events/types';
 
@@ -94,7 +94,8 @@ export function buildDays(series: EventSeries[], pages: EventPage[], today: stri
   return Array.from({ length: count }, (_, i) => {
     const date = addDays(today, i);
     const wd = isoWeekday(date); // 1 = Monday … 7 = Sunday
-    const todays = all.filter((o) => o.date === date);
+    const dinnerOnly = isDinnerOnlyHoliday(date);
+    const todays = all.filter((o) => o.date === date && !(dinnerOnly && o.series.category === 'happy-hour'));
     const closed = todays.some((o) => o.series.closedRegular);
 
     const events: (DayEvent & { sort: string })[] = todays.map((o) => {
@@ -117,8 +118,11 @@ export function buildDays(series: EventSeries[], pages: EventPage[], today: stri
       };
     });
 
-    // The regular hours, unless the place is closed to the public that day.
-    if (!closed) {
+    // The regular hours, unless the place is closed to the public that day. On the dinner-only holidays
+    // dinner starts early and nothing else is served, weekend or not.
+    if (!closed && dinnerOnly) {
+      events.push({ key: `dinner-${date}`, title: hours.dinner.label, time: holidayHours.time, chip: 'plain', chipLabel: 'Dinner only', href: '/dine/menus', line: null, music: false, regular: true, category: null, sort: holidayHours.opens });
+    } else if (!closed) {
       if (wd >= 6) {
         events.push({ key: `breakfast-${date}`, title: hours.breakfast.label, time: spoken(hours.breakfast.time), chip: 'plain', chipLabel: 'Every weekend', href: '/dine/menus', line: null, music: false, regular: true, category: null, sort: hours.breakfast.opens });
       }
@@ -133,6 +137,7 @@ export function buildDays(series: EventSeries[], pages: EventPage[], today: stri
 
     let mood: string;
     if (closed) mood = 'Closed to the public today for a private event.';
+    else if (dinnerOnly) mood = 'A big day on the river. Dinner only, from three.';
     else if (cats.includes('holiday')) mood = 'A big day on the river.';
     else if (music) mood = 'The bar gets loud tonight.';
     else if (cats.includes('off-site')) mood = 'Find us out on the town.';

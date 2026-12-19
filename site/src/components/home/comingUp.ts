@@ -3,6 +3,7 @@
 // at most. When fewer than three are marked, the next few dated events (holidays, community nights and
 // the like) fill the spare spots, so the section is never empty. Pure: the page passes in the data and "today".
 import { homePhotos, photos } from '@/content/photos';
+import { holidayHours, isDinnerOnlyHoliday } from '@/content/site';
 import { addDays, formatDate, nextDate, timeRange, weekdaysPhrase } from '@/lib/events/recurrence';
 import type { Category, EventPage, EventSeries } from '@/lib/events/types';
 import { spoken } from '@/components/calendar/days';
@@ -78,7 +79,7 @@ export function buildComingUp(series: EventSeries[], pages: EventPage[], today: 
     const page = pageOf.get(s.pageId);
     const [chip, chipLabel] = CHIP[s.category];
     const time = spoken(timeRange(s));
-    const when = s.repeat === 'weekly' ? `${spoken(weekdaysPhrase(s.weekdays))}${time ? `, ${time}` : ''}` : time || null;
+    const when = s.repeat === 'weekly' ? `${spoken(weekdaysPhrase(s.weekdays))}${time ? `, ${time}` : ''}` : time || (s.category === 'holiday' && isDinnerOnlyHoliday(date) ? holidayHours.line : null);
     const line = [usable(page?.summary), s.offsite && s.location ? s.location : null].filter(Boolean).join(' · ') || null;
     const own = page?.heroImage ?? page?.photos[0] ?? null;
     const photo = own

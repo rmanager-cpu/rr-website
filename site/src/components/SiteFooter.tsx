@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { business, hours, lodging, sections, sharedNav } from '@/content/site';
+import { business, holidayHours, hours, lodging, sections, sharedNav } from '@/content/site';
 
 /** "5–9 PM" reads "5 to 9 PM" in the site's copy. */
 const to = (s: string) => s.replace(/\s*–\s*/g, ' to ');
@@ -38,6 +38,7 @@ export function SiteFooter() {
               <li>{hours.dinner.label} {hours.dinner.days.toLowerCase()}, {to(hours.dinner.time)}</li>
               <li>{hours.happyHour.label} {to(hours.happyHour.days)}, {to(hours.happyHour.time)}</li>
               <li>{hours.breakfast.label}, {to(hours.breakfast.time)}</li>
+              <li>{holidayHours.name}: {holidayHours.line.toLowerCase().replace('pm', 'PM')}</li>
               <li>Check-in {lodging.checkIn}, check-out {lodging.checkOut}</li>
             </ul>
           </div>

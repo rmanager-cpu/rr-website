@@ -6,7 +6,7 @@ import { ApresSection } from '@/components/ApresSection';
 import { CONCERT_RECAP, ConcertCollage } from '@/components/ConcertCollage';
 import { SiteHeader } from '@/components/SiteHeader';
 import { BookingForm } from './BookingForm';
-import { business, hours } from '@/content/site';
+import { business, holidayHours, hours, isDinnerOnlyHoliday } from '@/content/site';
 import { breadcrumbSchema, eventSchema, JsonLd, MARKABLE_EVENT_CATEGORIES } from '@/lib/schema';
 import { addDays, datesOf, formatDate, holidayDates, todayInTahoe, whenPhrase } from '@/lib/events/recurrence';
 import { listPages, listSeries, pageBySlug } from '@/lib/events/store';
@@ -95,6 +95,7 @@ function StandardPage({ page, mine, upcoming }: { page: EventPage; mine: EventSe
   const summary = real(page.summary);
   const body = real(page.body);
   const hasSide = Boolean(flyer || page.heroImage);
+  const dinnerOnly = Boolean(s && s.category === 'holiday' && s.repeat === 'none' && isDinnerOnlyHoliday(s.startsOn));
   return (
     <>
       <SiteHeader />
@@ -118,9 +119,10 @@ function StandardPage({ page, mine, upcoming }: { page: EventPage; mine: EventSe
               <p className="lede" data-reveal data-reveal-delay="200"><strong>Where:</strong> {s.location} (not at River Ranch)</p>
             )}
             {summary && <p className="lede" data-reveal data-reveal-delay="200">{summary}</p>}
+            {dinnerOnly && <p className="lede" data-reveal data-reveal-delay="200">{holidayHours.line}. No breakfast or lunch.</p>}
             {body ? (
               <div className="prose" data-reveal data-reveal-delay="300">{body.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}</div>
-            ) : (
+            ) : dinnerOnly ? null : (
               <p className="lede" data-reveal data-reveal-delay="300">More details coming soon.</p>
             )}
             {(s?.ticketUrl || !s?.offsite) && (

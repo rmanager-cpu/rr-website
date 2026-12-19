@@ -1,7 +1,8 @@
 // Structured data (schema.org JSON-LD): tells Google and AI tools the facts directly — this is a
 // lodge with a restaurant, here are the address, phone, hours, menu and reservation links.
-import { business, hours, sectionFor, SITE_URL } from '@/content/site';
+import { business, holidayHours, hours, sectionFor, SITE_URL } from '@/content/site';
 import { photos } from '@/content/photos';
+import { todayInTahoe } from '@/lib/events/recurrence';
 
 const address = {
   '@type': 'PostalAddress',
@@ -24,6 +25,16 @@ function openingHours() {
   }));
 }
 
+/** The next time each dinner-only holiday comes around, so Google doesn't give the regular hours that day. */
+function holidayOpeningHours() {
+  const today = todayInTahoe();
+  const year = Number(today.slice(0, 4));
+  return holidayHours.monthDays
+    .map((md) => (`${year}-${md}` >= today ? `${year}-${md}` : `${year + 1}-${md}`))
+    .sort()
+    .map((date) => ({ '@type': 'OpeningHoursSpecification', name: holidayHours.line, validFrom: date, validThrough: date, opens: holidayHours.opens, closes: holidayHours.closes }));
+}
+
 /** The lodge, with the restaurant inside it. Goes on every page (root layout). */
 export function organizationSchema() {
   const restaurant = {
@@ -39,6 +50,7 @@ export function organizationSchema() {
     menu: abs('/dine/menus'),
     hasMenu: ['dinner', 'happy-hour', 'weekend-breakfast', 'weekend-lunch', 'wine-list'].map((s) => abs(`/dine/menus/${s}`)),
     openingHoursSpecification: openingHours(),
+    specialOpeningHoursSpecification: holidayOpeningHours(),
     image: [abs(photos.fireplaceRoom.src), abs(photos.roundBar.src)],
   };
   return {

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Lines } from '@/components/fl/Lines';
 import { SiteHeader } from '@/components/SiteHeader';
 import { photos } from '@/content/photos';
-import { business, fullAddress, hours, lodging } from '@/content/site';
+import { business, fullAddress, holidayHours, hours, lodging } from '@/content/site';
 import { breadcrumbSchema, JsonLd } from '@/lib/schema';
 import './visit.css';
 
@@ -36,6 +36,7 @@ const HOURS = [
   { name: hours.dinner.label, days: hours.dinner.days, time: hours.dinner.time },
   { name: hours.happyHour.label, days: `${hours.happyHour.days}. ${hours.happyHour.note}.`, time: hours.happyHour.time },
   { name: hours.breakfast.label, days: hours.breakfast.days, time: hours.breakfast.time },
+  { name: 'Holidays', days: `${holidayHours.name}. Dinner only.`, time: holidayHours.time },
   { name: 'Check-in', days: 'The lodge', time: lodging.checkIn },
   { name: 'Check-out', days: 'The lodge', time: lodging.checkOut },
 ];
