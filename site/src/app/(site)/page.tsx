@@ -15,6 +15,8 @@ import { photos, homePhotos } from '@/content/photos';
 import { hours, lodging } from '@/content/site';
 import { todayInTahoe } from '@/lib/events/recurrence';
 import { listPages, listSeries } from '@/lib/events/store';
+import { listMenus } from '@/lib/menus/store';
+import { holidayCard } from '@/content/holiday-menus';
 import '@/components/home/home-fl.css';
 
 // The calendar reads the live events, so the page refreshes every five minutes.
@@ -36,8 +38,10 @@ function dayspan(list: readonly string[]): string {
 }
 
 export default async function Home() {
-  const [series, pages] = await Promise.all([listSeries(), listPages()]);
+  const [series, pages, menus] = await Promise.all([listSeries(), listPages(), listMenus()]);
   const next = buildComingUp(series, pages, todayInTahoe());
+  // listMenus gives only the menus public right now, so the holiday card comes down with its menu.
+  const holiday = holidayCard(new Set(menus.map((m) => m.slug)));
 
   return (
     <>
@@ -47,7 +51,7 @@ export default async function Home() {
       </noscript>
 
       {/* 1. Night into first light (the First Light hero; its morning fades into the Palisades wash) */}
-      <HomeHero />
+      <HomeHero holiday={holiday} />
 
       {/* 1b. Leftover Thanksgiving plates (content/turkey.ts): shows itself around the sale day only */}
       <TurkeyBand />

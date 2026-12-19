@@ -65,6 +65,11 @@
 @media (max-width: 640px) {
   .hm-off { gap: 6px; border-radius: 14px; }
 }
+/* The holiday menu card (content/holiday-menus.ts) wears the same glass, with the menu buttons in it. */
+.hm-hol__btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 6px 0 2px; }
+.hm-hol .btn { padding: 12px 22px; }
+.hm-hol .hm-off__line { font-style: italic; }
+.hm-off + .hm-hol { margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) {
   .hm-off { animation: none; }
 }

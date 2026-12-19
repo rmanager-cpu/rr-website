@@ -1,6 +1,7 @@
 import 'server-only';
 import seed from '@/content/seed-menus.json';
 import { db, dbReady } from '@/lib/db/pool';
+import { todayInTahoe } from '@/lib/events/recurrence';
 
 // Menus: read from the Supabase hub when it's connected, else from the starting menus imported from
 // Popmenu (seed-menus.json), so the public pages always work. Writes need the database.
@@ -67,7 +68,7 @@ export async function listMenus(opts: { includeInactive?: boolean } = {}): Promi
 async function readMenus(opts: { includeInactive?: boolean }): Promise<Menu[]> {
   if (!(await dbReady())) {
     const all = seedMenus();
-    return opts.includeInactive ? all : all.filter((m) => isPublic(m, new Date().toISOString().slice(0, 10)));
+    return opts.includeInactive ? all : all.filter((m) => isPublic(m, todayInTahoe()));
   }
   const pool = db();
   const [menus, sections, items] = await Promise.all([
@@ -75,7 +76,8 @@ async function readMenus(opts: { includeInactive?: boolean }): Promise<Menu[]> {
     pool.query('select * from site_menu_sections order by sort'),
     pool.query('select i.*, d.slug as d_slug, d.name as d_name, d.description as d_description, d.tags as d_tags, d.raw as d_raw, d.photo as d_photo, d.signature as d_signature, d.story as d_story from site_menu_items i join site_dishes d on d.id = i.dish_id order by i.sort'),
   ]);
-  const today = new Date().toISOString().slice(0, 10);
+  // Tahoe's date, not UTC's: a menu shown "until Dec 25" stays up through Christmas dinner (UTC turns at 4 PM).
+  const today = todayInTahoe();
   const bySection = new Map<string, MenuItem[]>();
   for (const r of items.rows) {
     const it: MenuItem = {

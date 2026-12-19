@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
+import type { HolidayCard } from '@/content/holiday-menus';
 import { business } from '@/content/site';
 import { NightOffNotice } from './NightOffNotice';
 
@@ -69,7 +70,7 @@ function snow(canvas: HTMLCanvasElement, o: SnowOpts) {
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
-export function HomeHero() {
+export function HomeHero({ holiday = null }: { holiday?: HolidayCard | null }) {
   const hero = useRef<HTMLElement>(null);
   const far = useRef<HTMLCanvasElement>(null);
   const near = useRef<HTMLCanvasElement>(null);
@@ -158,6 +159,21 @@ export function HomeHero() {
           <p className="hm-hero__sub" aria-hidden="true">Lodge &amp; Restaurant</p>
           {/* A night we close for something of our own (content/night-off.ts): off the rest of the time */}
           <NightOffNotice />
+          {/* Holiday menus (content/holiday-menus.ts): while one is public on the site */}
+          {holiday && (
+            <aside className="hm-off hm-hol" aria-label="Holiday menus">
+              <p className="hm-off__when">{holiday.label}</p>
+              <p className="hm-off__head">
+                {holiday.headline} <em>{holiday.em}</em>
+              </p>
+              <div className="hm-hol__btns">
+                {holiday.buttons.map((b) => (
+                  <Link key={b.href} className="btn" href={b.href}>{b.label}</Link>
+                ))}
+              </div>
+              {holiday.coming && <p className="hm-off__line">{holiday.coming}</p>}
+            </aside>
+          )}
         </div>
         <nav className="hm-hero__actions" aria-label="Stay, dine or celebrate">
           <Link className="hm-hero__go" href="/stay">Stay</Link>
