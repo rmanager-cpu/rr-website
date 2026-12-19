@@ -169,10 +169,12 @@ html.fl-motion .sty-curtain .sty-curtain__morning { opacity: 0; }
 .sst-night__date span { font-size: var(--fs-label); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
 .sst-night__date b { font-family: var(--font-display), Georgia, serif; font-size: 2rem; font-weight: 400; line-height: 1; }
 .sst-rooms { list-style: none; margin: 0; padding: 0; display: grid; }
-.sst-rooms li { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--rule); }
+.sst-rooms li { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--rule); }
 .sst-room__what, .sst-room__price { display: grid; gap: 2px; }
 .sst-room__what small, .sst-room__price small { font-size: var(--fs-small); color: var(--muted); }
 .sst-room__price { text-align: right; }
 .sst-room__price b { font-family: var(--font-display), Georgia, serif; font-size: 1.5rem; font-weight: 400; }
-.sst-rooms li .btn { grid-column: 1 / -1; justify-self: start; }
+.sst-options { display: grid; gap: 10px; }
+.sst-option { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 14px; }
+.sst-option__n { font-size: var(--fs-label); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .sst-note { margin: 22px 0 0; }

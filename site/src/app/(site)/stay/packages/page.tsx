@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { ApresSection } from '@/components/ApresSection';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ShortStays } from '@/components/ShortStays';
-import { shortStayNights } from '@/lib/bookingcenter/short-stays';
+import { shortStayArrivals } from '@/lib/bookingcenter/short-stays';
 import { SkiStayOffers } from '@/components/SkiStayOffers';
 import { Lines } from '@/components/fl/Lines';
 import { homePhotos, photos } from '@/content/photos';
@@ -25,7 +25,7 @@ export const revalidate = 300;
 
 export default async function PackagesPage() {
   // The Short stays button shows only while the section below has nights to list (the scan is cached).
-  const shortStaysOpen = (await shortStayNights()).length > 0;
+  const shortStaysOpen = (await shortStayArrivals()).length > 0;
   return (
     <>
       <JsonLd data={breadcrumbSchema('Packages', '/stay/packages')} />
