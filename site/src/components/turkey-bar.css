@@ -39,3 +39,7 @@
   .turkey-bar__text strong { font-size: 0.98rem; }
   .turkey-bar__btn { padding: 0 12px; letter-spacing: 0.08em; }
 }
+
+/* The delivery bar (components/TakeoutBar.tsx) wears these styles too, and steps aside while the Ski & Stay bar
+   holds the bottom of the screen (SkiBanner sets html[data-ski-bar="bottom"]). */
+html[data-ski-bar="bottom"] .togo-bar, html[data-ski-bar="bottom"] .togo-bar-spacer { display: none; }

@@ -9,6 +9,7 @@ import { listSeries } from '@/lib/events/store';
 import { holidayDates } from '@/lib/events/recurrence';
 import { homePhotos, photos } from '@/content/photos';
 import { business, hours } from '@/content/site';
+import { takeout } from '@/content/takeout';
 import { breadcrumbSchema, JsonLd } from '@/lib/schema';
 import { BarWheel } from './BarWheel';
 import { DayLine, type Seg } from './DayLine';
@@ -108,6 +109,7 @@ export default async function DinePage() {
           </p>
           <div className="btn-row" data-reveal data-reveal-delay="450">
             <a href="#reserve" className="btn">Reserve a table</a>
+            {takeout.on && <Link href="/dine/menus/order" className="btn btn--ghost">Order online</Link>}
             <Link href="/dine/menus" className="btn btn--ghost">Menus</Link>
             <Link href="/dine/happening" className="btn btn--ghost">See what’s on</Link>
           </div>
@@ -169,6 +171,7 @@ export default async function DinePage() {
                 {primeRib && <p>Thursday is Prime Rib Night.</p>}
                 <div className="btn-row">
                   <a href="#reserve" className="btn">Reserve a table</a>
+                  {takeout.on && <Link href="/dine/menus/order" className="btn btn--ghost">Order online</Link>}
                   <Link href="/dine/menus" className="btn btn--ghost">Menus</Link>
                 </div>
               </div>

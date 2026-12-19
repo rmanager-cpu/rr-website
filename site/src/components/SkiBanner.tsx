@@ -39,6 +39,16 @@ export function SkiBanner() {
     return () => ro.disconnect();
   }, [showing]);
 
+  // Tells the delivery bar (TakeoutBar) to step aside while this bar holds the bottom of the screen.
+  const atBottom = showing && where === 'bottom';
+  useEffect(() => {
+    if (!atBottom) return;
+    document.documentElement.dataset.skiBar = 'bottom';
+    return () => {
+      delete document.documentElement.dataset.skiBar;
+    };
+  }, [atBottom]);
+
   if (!showing || !deal?.on) return null;
   const hide = () => {
     setHidden(true);
