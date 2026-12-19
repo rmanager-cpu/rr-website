@@ -15,4 +15,11 @@ export const takeout = {
   /** Toast's delivery charge: $4.99 within 6 miles, more past that, so it reads "from". */
   deliveryFrom: 4.99,
   finePrint: 'Plus tax. A 3% fee applies to credit card payments.',
+  /** Dishes that read differently online than on the dining room menu, by dish slug: the price in dollars and,
+   *  if set, the line under it. The order page shows these in place of the menu editor's; the dining room menu
+   *  keeps its own. Management, Dec 18, 2026: the delivery fish is $50 all the time (Toast lists it as Salmon,
+   *  $50), not market price, and "Ask your server" doesn't fit a delivery. */
+  onlineItems: {
+    'catch-of-the-day': { price: 50, description: 'Tonight’s fish, $50 for takeout and delivery. The order page says what it is.' },
+  } as Record<string, { price: number; description?: string }>,
 };

@@ -28,7 +28,8 @@ export const dynamic = 'force-dynamic';
 export default async function OrderPage({ searchParams }: { searchParams?: { turkeyPreview?: string; turkeyOnline?: string } }) {
   const turkey = previewPhase(searchParams?.turkeyPreview) ?? turkeyPhase();
   const online = previewOnline(searchParams?.turkeyOnline) ?? turkeySale.onlineOrdering;
-  const dinner = takeout.on && turkey === 'off' ? ((await listMenus()).find((m) => m.slug === 'dinner') ?? null) : null;
+  const menu = takeout.on && turkey === 'off' ? ((await listMenus()).find((m) => m.slug === 'dinner') ?? null) : null;
+  const dinner = menu ? withOnlinePrices(menu) : null;
   return (
     <>
       <JsonLd data={breadcrumbSchema('Order online', '/dine/menus/order')} />
@@ -42,6 +43,21 @@ export default async function OrderPage({ searchParams }: { searchParams?: { tur
  *  prices match Toast's online menu, checked Dec 18 2026), and the way in again. Kids' meals, desserts and
  *  sides aren't repeated here: their site menus and Toast's disagreed on Dec 18 (kids $13 here, $12 on
  *  Toast; different desserts), so guests see those on Toast itself until management settles them. */
+/** The dinner menu with the online prices and lines (content/takeout.ts `onlineItems`) in place of the dining room's. */
+function withOnlinePrices(menu: Menu): Menu {
+  return {
+    ...menu,
+    sections: menu.sections.map((s) => ({
+      ...s,
+      items: s.items.map((i) => {
+        const online = takeout.onlineItems[i.dish.slug];
+        if (!online) return i;
+        return { ...i, prices: [{ label: null, price: online.price }], priceNote: null, description: online.description ?? i.description };
+      }),
+    })),
+  };
+}
+
 function OrderNow({ dinner }: { dinner: Menu | null }) {
   const order = (
     <a href={takeout.orderUrl} className="btn">Order pickup or delivery</a>
@@ -103,7 +119,7 @@ function OrderNow({ dinner }: { dinner: Menu | null }) {
             <div className="stack">
               <p className="label label--accent" data-reveal>The to-go menu</p>
               <Lines as="h2" id="togo-menu-h" className="display-m" lines={['Tonight’s dinner,', <em key="w">packed up.</em>]} />
-              <p data-reveal data-reveal-delay="150">Kids’ meals, desserts and sides are on the order page too.</p>
+              <p data-reveal data-reveal-delay="150">The order page always has tonight’s menu as it stands, so anything sold out can’t be ordered. Kids’ meals, desserts and sides are there too.</p>
             </div>
             <div data-reveal="fade">
               <MenuView menu={dinner} />
