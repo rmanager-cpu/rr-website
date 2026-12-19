@@ -161,3 +161,18 @@ html.fl-motion .sty-curtain .sty-curtain__morning { opacity: 0; }
 .paid-when .paid-when__note { display: block; color: var(--muted); }
 
 .sty-book { background: var(--snow); }
+
+/* ---------- short stays on /stay/packages (BookingCenter GAP plans, one night) ---------- */
+.sst-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: clamp(16px, 2vw, 24px); }
+.sst-night .card__body { gap: 14px; }
+.sst-night__date { display: flex; align-items: baseline; gap: 10px; }
+.sst-night__date span { font-size: var(--fs-label); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+.sst-night__date b { font-family: var(--font-display), Georgia, serif; font-size: 2rem; font-weight: 400; line-height: 1; }
+.sst-rooms { list-style: none; margin: 0; padding: 0; display: grid; }
+.sst-rooms li { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--rule); }
+.sst-room__what, .sst-room__price { display: grid; gap: 2px; }
+.sst-room__what small, .sst-room__price small { font-size: var(--fs-small); color: var(--muted); }
+.sst-room__price { text-align: right; }
+.sst-room__price b { font-family: var(--font-display), Georgia, serif; font-size: 1.5rem; font-weight: 400; }
+.sst-rooms li .btn { grid-column: 1 / -1; justify-self: start; }
+.sst-note { margin: 22px 0 0; }

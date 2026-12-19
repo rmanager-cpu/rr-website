@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { ApresSection } from '@/components/ApresSection';
 import { SiteHeader } from '@/components/SiteHeader';
+import { ShortStays } from '@/components/ShortStays';
 import { SkiStayOffers } from '@/components/SkiStayOffers';
 import { Lines } from '@/components/fl/Lines';
 import { homePhotos, photos } from '@/content/photos';
@@ -42,6 +43,8 @@ export default function PackagesPage() {
       </section>
 
       <SkiStayOffers />
+
+      <ShortStays />
 
       <section className="section section--snow" id="ski-and-stay" aria-labelledby="ski-h">
         <div className="container split">

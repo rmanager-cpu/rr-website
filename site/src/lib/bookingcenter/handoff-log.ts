@@ -1,5 +1,5 @@
 export type HandoffDetails = {
-  source: 'rack' | 'rooms' | 'group' | 'dates';
+  source: 'rack' | 'rooms' | 'group' | 'dates' | 'short-stay';
   releaseId?: string;
   guests?: number;
   guestsPerRoom?: number;
@@ -34,7 +34,7 @@ export function handoffFields(input: unknown): Record<string, unknown> | null {
     'Promo applied': event.promoApplied === true ? 'Yes' : 'No',
   };
   if (roomCode(event.roomType)) fields.Room = event.roomType;
-  if (typeof details.source === 'string' && ['rack', 'rooms', 'group', 'dates'].includes(details.source)) fields.Source = details.source;
+  if (typeof details.source === 'string' && ['rack', 'rooms', 'group', 'dates', 'short-stay'].includes(details.source)) fields.Source = details.source;
   if (typeof details.releaseId === 'string' && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(details.releaseId)) fields.Release = details.releaseId;
   if (count(details.guests, 1, 76)) fields.Guests = details.guests;
   if (count(details.guestsPerRoom, 1, 4)) fields['Guests per room'] = details.guestsPerRoom;
