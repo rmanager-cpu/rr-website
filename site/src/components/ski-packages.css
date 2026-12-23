@@ -1,60 +1,116 @@
-/* Ski & Stay on /stay/packages (components/SkiStayOffers.tsx, SkiPackages.tsx): the promo-code coupon, then the
-   package wizard: week cards, arrival nights, and the booking wizard (booking/wizard.css). On the ember band. */
+/* Ski & Stay on /stay/packages (components/SkiStayOffers.tsx, SkiPackages.tsx). This one section steps away from the
+   site's look on purpose (Alex, Dec 22 2026): the gondola photo behind it, bold ski-ticket type, and bright ski
+   orange, yellow and hot pink on alpine navy. Then the promo-code coupon and the package wizard. */
 
-.skp-code { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 30px; max-width: 1180px; margin: 0 auto 44px; padding: 22px 26px;
-  border: 1px solid rgba(239, 230, 214, .22); border-radius: 12px; background: var(--bark); color: var(--cream); }
-.skp-code__coupon { flex: none; padding: 14px 18px 11px; border: 2.5px dashed #345740; border-radius: 8px; background: #ebc580; color: #234032;
-  text-align: center; transform: rotate(-3deg); }
-.skp-code__coupon b { display: block; font: 800 1.7rem/1 var(--font-display), Georgia, serif; white-space: nowrap; }
-.skp-code__coupon small { display: block; margin-top: 5px; font-size: .78rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.skp-section {
+  --ski-navy: #0b1d3a; --ski-navy-2: #14315f; --ski-orange: #ff6a13; --ski-orange-ink: #c24600; --ski-yellow: #ffd21f;
+  --ski-pink: #ff2e88; --ski-pink-deep: #d6136f; --ski-ice: #dff0ff;
+  --bg: var(--ski-navy); --fg: #fff; --accent: var(--ski-yellow); --muted: rgba(255, 255, 255, .78);
+  isolation: isolate; overflow: hidden; background: var(--ski-navy); color: #fff;
+}
+.skp-section::after { display: none; } /* no film grain here: clean and bright */
+
+/* The gondola, riding up. The cabin's bench fades into navy where the wizard starts. */
+.skp-backdrop { position: absolute; inset: 0 0 auto; height: clamp(640px, 92vh, 1000px); z-index: 0; pointer-events: none; }
+.skp-backdrop img { object-fit: cover; object-position: 50% 38%; }
+.skp-backdrop::after { content: ''; position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg, rgba(11, 29, 58, .72) 0%, rgba(11, 29, 58, .3) 42%, rgba(11, 29, 58, 0) 70%),
+    linear-gradient(180deg, rgba(11, 29, 58, .12) 0%, rgba(11, 29, 58, 0) 35%, rgba(11, 29, 58, .7) 76%, var(--ski-navy) 100%); }
+
+.skp-head { display: grid; gap: 20px; justify-items: start; max-width: 760px; margin-bottom: clamp(36px, 5vw, 64px); }
+.skp-head > * { margin: 0; }
+.skp-kicker { display: inline-block; padding: 7px 14px 6px; border-radius: 999px; background: var(--ski-yellow); color: var(--ski-navy);
+  font: 800 .8rem/1 var(--font-sans), sans-serif; letter-spacing: .18em; text-transform: uppercase; }
+.skp-title { font: 900 clamp(3rem, 7vw, 5.4rem)/.9 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: .005em; text-transform: uppercase;
+  color: #fff; text-shadow: 0 2px 4px rgba(11, 29, 58, .5), 0 4px 24px rgba(11, 29, 58, .55); text-wrap: balance; }
+.skp-title em { display: block; font-style: normal; color: var(--ski-yellow); }
+.skp-same { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding: 14px 18px; border-radius: 14px;
+  background: rgba(11, 29, 58, .82); border: 2px solid var(--ski-pink); box-shadow: 5px 5px 0 var(--ski-pink); backdrop-filter: blur(4px); }
+.skp-same__logo { display: block; box-sizing: content-box; width: 150px; height: auto; padding: 8px 12px; border-radius: 8px; background: #fff; }
+.skp-same p { flex: 1 1 300px; margin: 0; line-height: 1.5; color: #fff; }
+.skp-same b { color: var(--ski-yellow); }
+.skp-lede { font-size: var(--fs-lede); line-height: 1.5; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .45); }
+
+/* Every guest's promo code: a hot pink panel with a yellow coupon. The code itself is never printed. */
+.skp-code { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 30px; max-width: 1180px; margin: 0 auto 48px; padding: 24px 28px;
+  border-radius: 16px; background: var(--ski-pink-deep); color: #fff; box-shadow: 7px 7px 0 var(--ski-yellow); }
+.skp-code__coupon { flex: none; padding: 14px 18px 11px; border: 3px dashed var(--ski-navy); border-radius: 10px; background: var(--ski-yellow); color: var(--ski-navy);
+  text-align: center; transform: rotate(-4deg); }
+.skp-code__coupon b { display: block; font: 900 2.3rem/.95 var(--font-ticket), var(--font-sans), sans-serif; text-transform: uppercase; white-space: nowrap; }
+.skp-code__coupon small { display: block; margin-top: 4px; font-size: .78rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
 .skp-code__what { flex: 999 1 380px; min-width: 0; }
-.skp-code__what h3 { margin: 0 0 6px; font: 400 clamp(1.5rem, 2.4vw, 1.9rem)/1.15 var(--font-display), Georgia, serif; color: var(--cream); }
-.skp-code__what p { margin: 0; max-width: 72ch; color: var(--muted-light); line-height: 1.55; }
-.skp-code__what .skp-code__links { margin-top: 10px; color: var(--cream); }
+.skp-code__what h3 { margin: 0 0 8px; font: 900 clamp(1.7rem, 2.8vw, 2.3rem)/1 var(--font-ticket), var(--font-sans), sans-serif; text-transform: uppercase; color: #fff; }
+.skp-code__what p { margin: 0; max-width: 74ch; line-height: 1.55; color: #fff; }
+.skp-code__links { margin-top: 12px !important; font-weight: 700; }
+.skp-code__links a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.skp-code__links a:hover { color: var(--ski-yellow); }
 
-.skp { display: grid; gap: 30px; max-width: 1180px; margin: 0 auto; }
+.skp { display: grid; gap: 34px; max-width: 1180px; margin: 0 auto; }
 .skp-step { min-width: 0; }
-.skp-step__head { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font: 400 1.6rem/1.1 var(--font-display), Georgia, serif; color: var(--cream); }
-.skp-step__head span { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--amber); color: var(--ink);
-  font: 700 1rem/1 var(--font-sans), sans-serif; }
+.skp-step__head { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; color: #fff;
+  font: 900 2rem/1 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: .02em; text-transform: uppercase; }
+.skp-step__head span { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--ski-pink); color: var(--ski-navy);
+  font: 900 1.3rem/1 var(--font-ticket), var(--font-sans), sans-serif; }
 
-.skp-weeks { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
-.skp-week { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 18px 18px 16px; border: 1px solid rgba(239, 230, 214, .22); border-radius: 12px;
-  background: rgba(239, 230, 214, .04); color: var(--cream); text-align: left; font: inherit; cursor: pointer; transition: border-color .2s, background .2s, transform .2s var(--ease); }
-.skp-week:hover { border-color: var(--amber); transform: translateY(-2px); }
-.skp-week:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
-.skp-week[aria-pressed='true'] { border: 2px solid var(--amber); padding: 17px 17px 15px; background: rgba(224, 145, 58, .12); }
-.skp-week__dates { font: 400 2rem/1 var(--font-display), Georgia, serif; }
-.skp-week__line { font-weight: 600; }
-.skp-week__price { color: var(--muted-light); font-size: .95rem; }
-.skp-week__price b { color: #f3d28c; font-weight: 700; }
-.skp-week__left { font-size: .86rem; font-weight: 700; color: #f3d28c; }
+/* Week cards: white like a fresh trail map, orange when picked. */
+.skp-weeks { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.skp-week { display: grid; align-content: start; gap: 7px; min-width: 0; padding: 18px 18px 16px; border: 3px solid transparent; border-radius: 14px;
+  background: #fff; color: var(--ski-navy); text-align: left; font: inherit; cursor: pointer; transition: transform .2s var(--ease), box-shadow .2s; }
+.skp-week:hover { transform: translateY(-3px); box-shadow: 5px 5px 0 var(--ski-yellow); }
+.skp-week:focus-visible { outline: 3px solid var(--ski-yellow); outline-offset: 3px; }
+.skp-week[aria-pressed='true'] { border-color: var(--ski-orange); box-shadow: 7px 7px 0 var(--ski-pink); transform: translateY(-3px); }
+.skp-week__dates { font: 900 2.5rem/.9 var(--font-ticket), var(--font-sans), sans-serif; text-transform: uppercase; color: var(--ski-navy); }
+.skp-week[aria-pressed='true'] .skp-week__dates { color: var(--ski-orange-ink); }
+.skp-week__line { font-weight: 700; }
+.skp-week__price { font-size: .95rem; color: #33415c; }
+.skp-week__price b { color: var(--ski-orange-ink); font-weight: 800; }
+.skp-week__left { font-size: .86rem; font-weight: 800; color: var(--ski-pink-deep); }
 
 /* The snow note: only on a week the forecast reaches. "Fresh pow" once the week before adds up to a powder week. */
-.skp-snow { display: grid; gap: 6px; margin-top: 4px; padding-top: 10px; border-top: 1px dashed rgba(239, 230, 214, .25); font-size: .92rem; line-height: 1.4; color: #cfe1ee; }
-.skp-pow { justify-self: start; padding: 5px 10px 4px; border-radius: 999px; background: #cfe6f7; color: #14324a;
-  font: 800 .8rem/1 var(--font-sans), sans-serif; letter-spacing: .14em; text-transform: uppercase; }
-.skp-week--pow { background: linear-gradient(180deg, rgba(160, 205, 235, .14), rgba(239, 230, 214, .03) 70%); }
-.skp-week--pow[aria-pressed='true'] { background: linear-gradient(180deg, rgba(160, 205, 235, .2), rgba(224, 145, 58, .1) 70%); }
+.skp-snow { display: grid; gap: 7px; margin-top: 4px; padding-top: 10px; border-top: 2px dashed #c9d6ea; font-size: .92rem; font-weight: 600; line-height: 1.4; color: #1c3d6e; }
+.skp-pow { justify-self: start; padding: 6px 11px 5px; border-radius: 999px; background: var(--ski-pink-deep); color: #fff;
+  font: 900 1rem/1 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.skp-week--pow { background: linear-gradient(180deg, var(--ski-ice) 0%, #fff 55%); }
 
+/* Arrival nights: yellow when picked. */
 .skp-nights { display: flex; flex-wrap: wrap; gap: 10px; }
-.skp-night { display: grid; gap: 2px; min-height: 52px; padding: 9px 18px; border: 1px solid rgba(239, 230, 214, .3); border-radius: 999px; background: transparent;
-  color: var(--cream); font: inherit; text-align: center; cursor: pointer; }
-.skp-night b { font-weight: 700; }
-.skp-night small { font-size: .8rem; color: var(--muted-light); }
-.skp-night:hover { border-color: var(--amber); }
-.skp-night:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
-.skp-night[aria-pressed='true'] { background: var(--amber); border-color: var(--amber); color: var(--ink); }
-.skp-night[aria-pressed='true'] small { color: rgba(20, 17, 14, .75); }
+.skp-night { display: grid; gap: 2px; min-height: 54px; padding: 9px 20px; border: 2px solid rgba(255, 255, 255, .55); border-radius: 999px; background: rgba(255, 255, 255, .06);
+  color: #fff; font: inherit; text-align: center; cursor: pointer; }
+.skp-night b { font-weight: 800; }
+.skp-night small { font-size: .8rem; color: rgba(255, 255, 255, .8); }
+.skp-night:hover { border-color: var(--ski-yellow); }
+.skp-night:focus-visible { outline: 3px solid var(--ski-yellow); outline-offset: 2px; }
+.skp-night[aria-pressed='true'] { background: var(--ski-yellow); border-color: var(--ski-yellow); color: var(--ski-navy); }
+.skp-night[aria-pressed='true'] small { color: rgba(11, 29, 58, .8); }
 
-.skp-foot, .skp-none { max-width: 1180px; margin: 26px auto 0; font-size: .82rem; line-height: 1.55; color: var(--muted-light); }
-.skp-none { font-size: 1rem; color: var(--cream); }
+/* The booking wizard (booking/wizard.css), re-dressed for this section. */
+.skp-section .booking-wizard { background: var(--ski-navy-2); border: 2px solid var(--ski-yellow); border-radius: 16px; }
+.skp-section .booking-wizard h3 { font: 900 2rem/1 var(--font-ticket), var(--font-sans), sans-serif; text-transform: uppercase; }
+.skp-section .booking-wizard .btn { background: var(--ski-orange); border-color: var(--ski-orange); color: var(--ski-navy); font-weight: 800; }
+.skp-section .booking-wizard .btn:hover { background: var(--ski-yellow); border-color: var(--ski-yellow); }
+.skp-section .wizard-total { border-top-color: var(--ski-yellow); }
+.skp-section .wizard-total strong { color: var(--ski-yellow); }
+.skp-section .wizard-room { border-color: rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .05); }
+.skp-section .wizard-room:hover { border-color: var(--ski-yellow); }
+.skp-section .wizard-room:has(input:checked) { border-color: var(--ski-yellow); background: rgba(255, 210, 31, .14); }
+.skp-section .wizard-room span { color: var(--ski-yellow); }
+.skp-section .wizard-check input, .skp-section .wizard-room input { accent-color: var(--ski-orange); }
+
+.skp-foot, .skp-none { max-width: 1180px; margin: 28px auto 0; font-size: .82rem; line-height: 1.55; color: rgba(255, 255, 255, .72); }
+.skp-none { font-size: 1rem; color: #fff; }
 
 @media (max-width: 640px) {
-  .skp-code { padding: 18px 16px; margin-bottom: 34px; }
-  .skp-code__coupon b { font-size: 1.4rem; }
+  .skp-backdrop { height: 760px; }
+  .skp-backdrop img { object-position: 50% 30%; }
+  .skp-backdrop::after { background: linear-gradient(180deg, rgba(11, 29, 58, .55) 0%, rgba(11, 29, 58, .5) 45%, rgba(11, 29, 58, .85) 75%, var(--ski-navy) 100%); }
+  .skp-same { padding: 12px 14px; }
+  .skp-same__logo { width: 120px; }
+  .skp-code { padding: 20px 16px; margin-bottom: 38px; box-shadow: 5px 5px 0 var(--ski-yellow); }
+  .skp-code__coupon b { font-size: 1.9rem; }
   .skp-weeks { grid-template-columns: minmax(0, 1fr); }
-  .skp-week__dates { font-size: 1.7rem; }
+  .skp-week__dates { font-size: 2.2rem; }
   .skp-night { flex: 1 1 calc(50% - 10px); }
+  .skp-step__head { font-size: 1.7rem; }
 }
 @media (prefers-reduced-motion: reduce) { .skp-week { transition: none; } }

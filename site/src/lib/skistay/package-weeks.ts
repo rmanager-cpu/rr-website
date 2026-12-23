@@ -101,10 +101,12 @@ export function assembleWeek(r: Pick<ReleaseSummary, 'id' | 'title' | 'release' 
 export function weekSnow(weekStart: string, today: string, tickets: DayTicket[]): WeekSnow | null {
   const to = addDays(weekStart, -1);
   if (to > addDays(today, SNOW_RULES.maxLeadDays)) return null;
-  const weekFrom = addDays(weekStart, -7);
-  const from = weekFrom > today ? weekFrom : today;
-  if (from > to) return null;
   const byDate = new Map(tickets.map((t) => [t.date, t]));
+  const weekFrom = addDays(weekStart, -7);
+  // Once that week is under way, count from today; or from tomorrow, when today's ski day is over and the forecast
+  // has dropped it.
+  const from = weekFrom > today ? weekFrom : byDate.has(today) ? today : addDays(today, 1);
+  if (from > to) return null;
   const days: DayTicket[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const t = byDate.get(d);

@@ -1,11 +1,16 @@
+import Image from 'next/image';
 import { business } from '@/content/site';
 import { skiPackageWeeks } from '@/lib/skistay/packages';
 import { SkiPackages } from './SkiPackages';
+import { ticketFont } from './SkiTicket';
 import './ski-packages.css';
 
 // Ski & Stay on /stay/packages, front and center under the hero (Alex, Dec 22 2026, replacing the weather
 // calendar): every guest's lift ticket promo code, then the package wizard with only the weeks, nights and rooms
 // BookingCenter has open for a package. With no package open, the promo code still shows.
+//
+// Its own look, apart from the rest of the site (Alex, Dec 22): the gondola photo behind it, bright ski oranges,
+// yellows and hot pink, and plain words that Palisades Tahoe and Alpine Meadows are the same resort.
 //
 // The promo code itself is never printed (Alex): guests get it from the front desk once they've booked.
 // Discounts as Palisades Tahoe's partner page gave them on Dec 22, 2026: up to 40% Sunday to Friday, 35%
@@ -20,10 +25,10 @@ export function LiftTicketCode() {
         <p>
           Staying with us, package or not? Our partner code takes up to 40% off daily lift tickets Sunday to Friday,
           35% on Saturdays and 20% on holidays. Buy your tickets online by 11:59 PM the night before you ski; the
-          discount isn’t sold at the ticket window. Book your room, then ask the front desk for the code.
+          discount isn’t offered at the ticket window. Book your room, then ask the front desk for the code.
         </p>
         <p className="skp-code__links">
-          <a className="text-link" href="#book">Book a room</a> · <a className="text-link" href={'tel:' + business.phoneE164}>Call {business.phone}</a>
+          <a href="#book">Book a room</a> · <a href={'tel:' + business.phoneE164}>Call {business.phone}</a>
         </p>
       </div>
     </div>
@@ -36,16 +41,26 @@ function fmt(iso: string) {
 }
 
 export async function SkiStayOffers() {
-  const weeks = await skiPackageWeeks();
+  const { weeks, forecast } = await skiPackageWeeks();
   const snow = weeks.find((w) => w.snow)?.snow ?? null;
   return (
-    <section className="section section--ember" id="ski-deal" aria-labelledby="ski-deal-h">
+    <section className={`section section--dark skp-section ${ticketFont.variable}`} id="ski-deal" aria-labelledby="ski-deal-h" data-forecast={forecast}>
+      <div className="skp-backdrop" aria-hidden="true">
+        <Image src="/photos/home/wash-gondola.jpg" alt="" fill sizes="100vw" quality={70} />
+      </div>
       <div className="container">
-        <div className="section-head">
-          <p className="label label--accent" data-reveal>Ski &amp; Stay packages</p>
-          <h2 id="ski-deal-h" className="display-l">Lift tickets, <em>sorted.</em></h2>
+        <div className="skp-head">
+          <p className="skp-kicker">Ski &amp; Stay packages</p>
+          <h2 id="ski-deal-h" className="skp-title">Ski Palisades Tahoe. <em>Lift tickets, sorted.</em></h2>
+          <div className="skp-same">
+            <Image className="skp-same__logo" src="/art/palisades-tahoe-logo.svg" alt="Palisades Tahoe" width={211} height={56} />
+            <p>
+              <b>Palisades Tahoe and Alpine Meadows are the same resort.</b> Alpine Meadows is one of its two bases
+              (Olympic Valley is the other), and it’s minutes up the road from us. One lift ticket skis both.
+            </p>
+          </div>
           {weeks.length > 0 && (
-            <p className="lede">Your room and Palisades Tahoe lift tickets in one booking. Pick a week, a night and a room. Your tickets wait at the front desk.</p>
+            <p className="skp-lede">Your room and lift tickets in one booking. Pick a week, a night and a room. Your tickets wait at the front desk.</p>
           )}
         </div>
         <LiftTicketCode />

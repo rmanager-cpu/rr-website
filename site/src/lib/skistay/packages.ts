@@ -39,7 +39,7 @@ async function check(job: StayJob): Promise<StayCheck> {
 }
 
 /** The forecast as day tickets from today, for the snow notes. Empty when the forecast doesn't answer. */
-async function forecastTickets(today: string): Promise<DayTicket[]> {
+async function fetchTickets(today: string): Promise<DayTicket[]> {
   const now = Date.now();
   const [forecast, snow] = await Promise.all([
     skiForecast(today, 15, { nowMs: now }).catch(() => null),
@@ -48,8 +48,39 @@ async function forecastTickets(today: string): Promise<DayTicket[]> {
   return forecast ? dayTickets(forecast.days, snow.lastNight, today) : [];
 }
 
-/** The package weeks a guest can book now, soonest first. Empty when none is live or open. Never throws. */
-export async function skiPackageWeeks(): Promise<PackageWeek[]> {
+/** Every day from tomorrow out as far as a snow note can look (today can drop off once the ski day is over).
+ *  Throws otherwise, so a partial answer isn't cached. */
+async function fullTickets(today: string): Promise<DayTicket[]> {
+  const tickets = await fetchTickets(today);
+  const have = new Set(tickets.map((t) => t.date));
+  for (let d = addDays(today, 1); d <= addDays(today, SNOW_RULES.maxLeadDays); d = addDays(d, 1)) {
+    if (!have.has(d)) throw new Error(`forecast has no ${d}`);
+  }
+  return tickets;
+}
+// A whole forecast is kept for an hour: NOAA's long-range model is slow, and one slow answer shouldn't blank the
+// note for the next five-minute rebuild.
+const cachedFullTickets = unstable_cache(fullTickets, ['ski-package-forecast-v1'], { revalidate: 60 * 60, tags: ['ski-packages'] });
+
+/** The tickets, and a few words on what the forecast covered (the section's data-forecast, for checking the live page). */
+async function forecastTickets(today: string): Promise<{ tickets: DayTicket[]; status: string }> {
+  const say = (tickets: DayTicket[], how: string) => {
+    const nws = tickets.filter((t) => !t.est).map((t) => t.date);
+    const gfs = tickets.filter((t) => t.est).map((t) => t.date);
+    return `${how} nws:${nws[nws.length - 1] ?? '-'} gfs:${gfs[0] ?? '-'}..${gfs[gfs.length - 1] ?? '-'} days:${tickets.length}`;
+  };
+  try {
+    const tickets = await cachedFullTickets(today);
+    return { tickets, status: say(tickets, 'full') };
+  } catch (e) {
+    const tickets = await fetchTickets(today).catch(() => []);
+    return { tickets, status: say(tickets, `partial(${e instanceof Error ? e.message : 'error'})`) };
+  }
+}
+
+/** The package weeks a guest can book now, soonest first (none when none is live or open), and what the forecast
+ *  covered. Never throws. */
+export async function skiPackageWeeks(): Promise<{ weeks: PackageWeek[]; forecast: string }> {
   try {
     const today = todayInTahoe();
     const releases = await skiReleases();
@@ -63,10 +94,10 @@ export async function skiPackageWeeks(): Promise<PackageWeek[]> {
       .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
     // Only fetch the forecast when some week is close enough to get a snow note.
     const near = (w: Omit<PackageWeek, 'snow'>) => addDays(w.weekStart, -1) <= addDays(today, SNOW_RULES.maxLeadDays);
-    const tickets = weeks.some(near) ? await forecastTickets(today) : [];
-    return weeks.map((w) => ({ ...w, snow: near(w) ? weekSnow(w.weekStart, today, tickets) : null }));
+    const { tickets, status } = weeks.some(near) ? await forecastTickets(today) : { tickets: [], status: 'not needed' };
+    return { weeks: weeks.map((w) => ({ ...w, snow: near(w) ? weekSnow(w.weekStart, today, tickets) : null })), forecast: status };
   } catch (e) {
     console.error('ski packages:', e instanceof Error ? e.message : e);
-    return [];
+    return { weeks: [], forecast: 'error' };
   }
 }

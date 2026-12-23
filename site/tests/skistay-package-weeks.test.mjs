@@ -78,6 +78,9 @@ test('once the week before is under way, only what is still to come counts', () 
   assert.equal(s.from, '2026-12-30');
   assert.equal(s.nwsThrough, null);
   assert.equal(weekSnow('2027-01-03', '2027-01-03', dec22), null); // the package week itself has started
+  // Evening: today's ski day is over and the forecast no longer has it, so the count starts tomorrow.
+  const evening = weekSnow('2027-01-03', '2026-12-30', dec22.filter((d) => d.date > '2026-12-30'));
+  assert.equal(evening.from, '2026-12-31');
 });
 
 test('a dry week shows nothing; a little snow shows without the pow badge; NWS-only is whole inches', () => {
