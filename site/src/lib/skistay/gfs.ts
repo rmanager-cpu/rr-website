@@ -75,5 +75,17 @@ export async function gfsBins(dates: string[], now = Date.now()): Promise<GfsOut
   const bins: GfsBin[] = [];
   // A few at a time: NOMADS asks clients to keep it gentle.
   for (let i = 0; i < todo.length; i += 4) bins.push(...(await Promise.all(todo.slice(i, i + 4).map((e) => bin(run, e)))));
+  // NOMADS drops the odd request (slow, or busy), and one empty bin blanks its whole day: ask again for those,
+  // a moment later and two at a time, at most twice.
+  for (let pass = 0; pass < 2; pass++) {
+    const empty = bins.flatMap((b, i) => (b.precipMm === null ? [i] : []));
+    if (!empty.length) break;
+    await new Promise((r) => setTimeout(r, 1500));
+    for (let j = 0; j < empty.length; j += 2) {
+      const batch = empty.slice(j, j + 2);
+      const again = await Promise.all(batch.map((i) => bin(run, bins[i].endMs)));
+      batch.forEach((i, k) => { bins[i] = again[k]; });
+    }
+  }
   return { runMs: run, bins };
 }

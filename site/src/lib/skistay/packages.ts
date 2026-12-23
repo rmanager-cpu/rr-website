@@ -48,29 +48,29 @@ async function fetchTickets(today: string): Promise<DayTicket[]> {
   return forecast ? dayTickets(forecast.days, snow.lastNight, today) : [];
 }
 
-/** Every day from tomorrow out as far as a snow note can look (today can drop off once the ski day is over).
- *  Throws otherwise, so a partial answer isn't cached. */
-async function fullTickets(today: string): Promise<DayTicket[]> {
+/** Every day from tomorrow through `through`, the last day a snow note needs (today can drop off once the ski day
+ *  is over). Throws otherwise, so a partial answer isn't cached. */
+async function fullTickets(today: string, through: string): Promise<DayTicket[]> {
   const tickets = await fetchTickets(today);
   const have = new Set(tickets.map((t) => t.date));
-  for (let d = addDays(today, 1); d <= addDays(today, SNOW_RULES.maxLeadDays); d = addDays(d, 1)) {
+  for (let d = addDays(today, 1); d <= through; d = addDays(d, 1)) {
     if (!have.has(d)) throw new Error(`forecast has no ${d}`);
   }
   return tickets;
 }
 // A whole forecast is kept for an hour: NOAA's long-range model is slow, and one slow answer shouldn't blank the
 // note for the next five-minute rebuild.
-const cachedFullTickets = unstable_cache(fullTickets, ['ski-package-forecast-v1'], { revalidate: 60 * 60, tags: ['ski-packages'] });
+const cachedFullTickets = unstable_cache(fullTickets, ['ski-package-forecast-v2'], { revalidate: 60 * 60, tags: ['ski-packages'] });
 
 /** The tickets, and a few words on what the forecast covered (the section's data-forecast, for checking the live page). */
-async function forecastTickets(today: string): Promise<{ tickets: DayTicket[]; status: string }> {
+async function forecastTickets(today: string, through: string): Promise<{ tickets: DayTicket[]; status: string }> {
   const say = (tickets: DayTicket[], how: string) => {
     const nws = tickets.filter((t) => !t.est).map((t) => t.date);
     const gfs = tickets.filter((t) => t.est).map((t) => t.date);
     return `${how} nws:${nws[nws.length - 1] ?? '-'} gfs:${gfs[0] ?? '-'}..${gfs[gfs.length - 1] ?? '-'} days:${tickets.length}`;
   };
   try {
-    const tickets = await cachedFullTickets(today);
+    const tickets = await cachedFullTickets(today, through);
     return { tickets, status: say(tickets, 'full') };
   } catch (e) {
     const tickets = await fetchTickets(today).catch(() => []);
@@ -94,7 +94,9 @@ export async function skiPackageWeeks(): Promise<{ weeks: PackageWeek[]; forecas
       .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
     // Only fetch the forecast when some week is close enough to get a snow note.
     const near = (w: Omit<PackageWeek, 'snow'>) => addDays(w.weekStart, -1) <= addDays(today, SNOW_RULES.maxLeadDays);
-    const { tickets, status } = weeks.some(near) ? await forecastTickets(today) : { tickets: [], status: 'not needed' };
+    // A note covers the week before arrival, so the forecast has to reach the night before the latest near week.
+    const through = weeks.filter(near).map((w) => addDays(w.weekStart, -1)).sort().pop();
+    const { tickets, status } = through ? await forecastTickets(today, through) : { tickets: [], status: 'not needed' };
     return { weeks: weeks.map((w) => ({ ...w, snow: near(w) ? weekSnow(w.weekStart, today, tickets) : null })), forecast: status };
   } catch (e) {
     console.error('ski packages:', e instanceof Error ? e.message : e);
