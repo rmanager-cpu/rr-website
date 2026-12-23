@@ -10,7 +10,8 @@ import './ski-packages.css';
 // BookingCenter has open for a package. With no package open, the promo code still shows.
 //
 // Its own look, apart from the rest of the site (Alex, Dec 22): the gondola photo behind it, bright ski oranges,
-// yellows (pink only as a small accent), and plain words that Palisades Tahoe and Alpine Meadows are the same resort.
+// yellows (pink only as a small accent), and Alpine Meadows named once for guests who know it by that name (Alex:
+// just the words, no explanation).
 //
 // The promo code itself is never printed (Alex): guests get it from the front desk once they've booked.
 // Discounts as Palisades Tahoe's partner page gave them on Dec 22, 2026: up to 40% Sunday to Friday, 35%
@@ -52,16 +53,12 @@ export async function SkiStayOffers() {
         <div className="skp-head">
           <p className="skp-kicker">Ski &amp; Stay packages</p>
           <h2 id="ski-deal-h" className="skp-title">Ski Palisades Tahoe. <em>Lift tickets, sorted.</em></h2>
-          <div className="skp-same">
-            <Image className="skp-same__logo" src="/art/palisades-tahoe-logo.svg" alt="Palisades Tahoe" width={211} height={56} />
-            <p>
-              <b>Palisades Tahoe and Alpine Meadows are the same resort.</b> Alpine Meadows is one of its two bases
-              (Olympic Valley is the other), and it’s minutes up the road from us. One lift ticket skis both.
-            </p>
-          </div>
-          {weeks.length > 0 && (
-            <p className="skp-lede">Your room and lift tickets in one booking. Pick a week, a night and a room. Your tickets wait at the front desk.</p>
-          )}
+          <Image className="skp-logo" src="/art/palisades-tahoe-logo.svg" alt="Palisades Tahoe" width={211} height={56} />
+          <p className="skp-lede">
+            {weeks.length > 0
+              ? 'Your room and lift tickets in one booking, minutes from the Alpine Meadows base. Pick a week, a night and a room. Your tickets wait at the front desk.'
+              : 'Minutes from the Alpine Meadows base.'}
+          </p>
         </div>
         <LiftTicketCode />
         {weeks.length > 0 ? (

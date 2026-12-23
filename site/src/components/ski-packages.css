@@ -26,11 +26,7 @@
 .skp-title { font: 900 clamp(3rem, 7vw, 5.4rem)/.9 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: .005em; text-transform: uppercase;
   color: #fff; text-shadow: 0 2px 4px rgba(11, 29, 58, .5), 0 4px 24px rgba(11, 29, 58, .55); text-wrap: balance; }
 .skp-title em { display: block; font-style: normal; color: var(--ski-yellow); }
-.skp-same { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding: 14px 18px; border-radius: 14px;
-  background: rgba(11, 29, 58, .82); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(4px); }
-.skp-same__logo { display: block; box-sizing: content-box; width: 150px; height: auto; padding: 8px 12px; border-radius: 8px; background: #fff; }
-.skp-same p { flex: 1 1 300px; margin: 0; line-height: 1.5; color: #fff; }
-.skp-same b { color: var(--ski-yellow); }
+.skp-logo { display: block; box-sizing: content-box; width: 150px; height: auto; padding: 8px 12px; border-radius: 8px; background: #fff; }
 .skp-lede { font-size: var(--fs-lede); line-height: 1.5; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .45); }
 
 /* Every guest's promo code: a navy panel with a yellow coupon. The code itself is never printed. */
@@ -105,8 +101,7 @@
   .skp-backdrop { height: 760px; }
   .skp-backdrop img { object-position: 50% 30%; }
   .skp-backdrop::after { background: linear-gradient(180deg, rgba(11, 29, 58, .55) 0%, rgba(11, 29, 58, .5) 45%, rgba(11, 29, 58, .85) 75%, var(--ski-navy) 100%); }
-  .skp-same { padding: 12px 14px; }
-  .skp-same__logo { width: 120px; }
+  .skp-logo { width: 120px; }
   .skp-code { padding: 20px 16px; margin-bottom: 38px; box-shadow: 5px 5px 0 var(--ski-yellow); }
   .skp-code__coupon b { font-size: 1.9rem; }
   .skp-weeks { grid-template-columns: minmax(0, 1fr); }
