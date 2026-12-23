@@ -38,11 +38,11 @@ export default async function PackagesPage() {
         <div className="page-hero__inner container">
           <p className="label label--accent">Packages</p>
           <Lines as="h1" className="display-l" lines={['Ski all day.', <>Sleep at <em>the Ranch.</em></>]} />
-          <p className="lede" data-reveal data-reveal-delay="300">The closest lodging to Palisades Tahoe’s Alpine Meadows base, with the bar downstairs for after.</p>
+          <p className="lede" data-reveal data-reveal-delay="300">The closest lodging to Palisades Tahoe’s Alpine Meadows base, with the bar downstairs for after. Every guest gets our promo code for up to 40% off lift tickets.</p>
           <div className="btn-row" data-reveal data-reveal-delay="450">
             <a href="#book" className="btn">Book a room</a>
             {shortStaysOpen && <a href="#short-stays" className="btn btn--ghost">Short stays</a>}
-            <a href="#ski-deal" className="btn btn--ghost">Ski &amp; Stay discounts</a>
+            <a href="#ski-deal" className="btn btn--ghost">Ski &amp; Stay packages</a>
           </div>
         </div>
       </section>

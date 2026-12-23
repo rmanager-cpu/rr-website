@@ -23,10 +23,24 @@
 .booking-wizard .btn { background: #e7b047; color: #2c201b; border-color: #e7b047; margin-top: 6px; }
 .booking-wizard a { text-decoration: underline; }
 .booking-wizard summary { cursor: pointer; }
-.skw-how > .booking-wizard { height: 100%; }
+
 .rb-panel > .booking-wizard { margin-top: 20px; }
 @media (max-width: 600px) { .wizard-total .btn { width: 100%; } }
 
 .wizard-note { padding: 10px 14px; border-left: 2px solid #c4a66b; user-select: all; }
 .wizard-copy { justify-self: start; min-height: 44px; padding: 6px 12px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
 .wizard-photo { display: block; width: 100%; max-width: 440px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+
+/* Package mode (the Ski & Stay wizard): the package rooms as photo cards, one radio each. */
+.wizard-rooms { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.wizard-rooms legend { padding: 0; margin-bottom: 8px; font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.wizard-rooms__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.wizard-room { position: relative; display: grid; align-content: start; gap: 4px; padding: 8px 8px 12px; border: 1px solid rgba(196, 166, 107, .55); border-radius: 10px; background: rgba(247, 249, 250, .05); cursor: pointer; }
+.wizard-room:hover { border-color: #e7b047; }
+.wizard-room:has(input:checked) { border: 2px solid #e7b047; padding: 7px 7px 11px; background: rgba(231, 176, 71, .14); }
+.wizard-room:has(input:focus-visible) { outline: 3px solid #e7b859; outline-offset: 2px; }
+.wizard-room input { position: absolute; top: 14px; left: 14px; width: 22px; height: 22px; margin: 0; accent-color: #dba444; }
+.wizard-room img, .wizard-room__photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: rgba(247, 249, 250, .12); margin-bottom: 4px; }
+.wizard-room b { font-weight: 700; line-height: 1.3; }
+.wizard-room span { font-weight: 600; color: #f3d28c; }
+@media (max-width: 600px) { .wizard-rooms__grid { grid-template-columns: minmax(0, 1fr); } }

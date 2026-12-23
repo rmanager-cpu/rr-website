@@ -57,14 +57,21 @@ const roomInfo = (code: string) => roomTypes.find((r) => r.code === code);
 const roomName = (room: LiveRoom) => roomInfo(room.code)?.name ?? room.name;
 const capacity = (room: LiveRoom) => Math.min(4, roomInfo(room.code)?.sleeps ?? room.sleeps, room.sleeps || 4);
 
+/** A short-stay (gap) rate plan, e.g. K-GAPKP: never a package room. */
+const isGapPlan = (plan: string) => /-GAP/i.test(plan);
+
 type Props = {
   checkIn: string;
   checkOut: string;
-  rackOffer?: LiveOffer;
+  /** Package mode (the Ski & Stay wizard on /stay/packages): the weekly release being booked. */
+  rackOffer?: Pick<LiveOffer, 'id' | 'release'>;
+  /** Package mode: the stay lengths BookingCenter had a package room open for, from this arrival. */
+  stayLengths?: number[];
+  heading?: string;
   onStretch?: (nights: number) => void;
 };
 
-export function BookingWizard({ checkIn, checkOut, rackOffer, onStretch }: Props) {
+export function BookingWizard({ checkIn, checkOut, rackOffer, stayLengths, heading, onStretch }: Props) {
   const { offers, failed, retry } = useWeeklyOffers();
   const [length, setLength] = useState(nightsBetween(checkIn, checkOut));
   const [code, setCode] = useState('');
@@ -80,6 +87,7 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, onStretch }: Props
   const rules = weekly?.release ?? rackOffer?.release;
   const lengths = rules && rules.ticketsLeft > 0 ? Object.keys(rules.tiers).map(Number)
     .filter((n) => n >= rules.minNights && n <= rules.maxNights && addDays(checkIn, n) <= rules.lastCheckout)
+    .filter((n) => !stayLengths || stayLengths.includes(n))
     .sort((a, b) => a - b) : [];
   const nights = rackOffer ? (lengths.includes(length) ? length : lengths[0] ?? length) : nightsBetween(checkIn, checkOut);
   const departure = rackOffer ? addDays(checkIn, nights) : checkOut;
@@ -91,8 +99,13 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, onStretch }: Props
   const inventory = currentAnswer(browse, checkIn, departure, 1);
   const rooms = (inventory?.rooms ?? []).filter((r) =>
     r.unitsLeft > 0 && capacity(r) > 0 && (!dog || roomInfo(r.code)?.dogFriendly) &&
-    (!rackOffer || eligible.some((o) => o.release.tiers[nights].packageMap[r.code]))
+    (!rackOffer || (!isGapPlan(r.plan) && eligible.some((o) => o.release.tiers[nights].packageMap[r.code])))
   );
+  // BookingCenter's minimum stay can change after the page was built: in package mode, offer the longer stay
+  // when this release sells it (Jan 3, 2027 arrivals needed three nights; the old calendar left guests stuck).
+  const stretch = onStretch ?? (rackOffer ? (n: number) => { setLength(n); setTicketChoice(null); } : undefined);
+  const canStretch = (n: number | null): n is number => n !== null && n > nights && Boolean(stretch) && (!rackOffer || lengths.includes(n));
+  const radioName = useId();
   const selected = rooms.find((r) => r.code === code);
   const facts = selected ? roomInfo(selected.code) : undefined;
   const adults = selected ? Math.min(guests, capacity(selected)) : 1;
@@ -123,7 +136,7 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, onStretch }: Props
 
   return (
     <section className="booking-wizard" aria-label={rackOffer ? 'Build your Ski & Stay' : 'Choose your stay'}>
-      <h3>{rackOffer ? 'Build your Ski & Stay' : 'Choose your room'}</h3>
+      <h3>{heading ?? (rackOffer ? 'Build your Ski & Stay' : 'Choose your room')}</h3>
       <p>Arrive <b>{shortDate(checkIn)}</b>
         {wantsTickets && eligible.length > 0 && <> · Ski <b>{shortDate(addDays(checkIn, 1))}{nights > 2 && ` through ${shortDate(addDays(departure, -1))}`}</b></>}
         {' · '}Check out <b>{shortDate(departure)}</b>
@@ -157,6 +170,25 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, onStretch }: Props
         browse.kind === 'off' ? <p role="status">Live room prices are unavailable. <BookingCenterLink details={{ source: rackOffer ? 'rack' : 'rooms', releaseId: rackOffer?.id }} href={bookingCenterUrl({ checkIn, checkOut: departure, promo: rackOffer ? 'skistay' : undefined })}>Check dates on BookingCenter</BookingCenterLink>.</p> :
         browse.kind === 'invalid' ? <p role="status">Choose dates from today onward, for up to 30 nights.</p> :
         !inventory || (rackOffer && offers === null) ? <p role="status">Checking open rooms…</p> :
+        rooms.length && rackOffer ? <fieldset className="wizard-rooms">
+          {/* Package mode shows the package rooms themselves, photo first (Alex, Dec 22 2026). */}
+          <legend>Room</legend>
+          <div className="wizard-rooms__grid">
+            {rooms.map((r) => {
+              const info = roomInfo(r.code);
+              return (
+                <label key={r.code} className="wizard-room">
+                  <input type="radio" name={radioName} value={r.code} checked={r.code === selected?.code} onChange={() => chooseRoom(r.code)} />
+                  {info?.photo ? <Image src={info.photo} alt="" width={320} height={180} sizes="(max-width: 640px) 80vw, 240px" /> : <span className="wizard-room__photo" aria-hidden="true" />}
+                  <b>{roomName(r)}</b>
+                  <small>Sleeps {capacity(r)}{info?.dogFriendly ? ' · Dog-friendly' : ''}{r.unitsLeft === 1 ? ' · Last one' : ''}</small>
+                  <span>Room {money(r.afterTax)} with tax</span>
+                </label>
+              );
+            })}
+          </div>
+          <small>Room prices cover the whole stay, including tax. Lift tickets are added next.</small>
+        </fieldset> :
         rooms.length ? <label className="field">Room
           <select value={selected?.code ?? ''} onChange={(e) => chooseRoom(e.target.value)}>
             <option value="">Choose a room</option>
@@ -166,12 +198,12 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, onStretch }: Props
         </label> :
         <div role="status">
           <p>{dog ? 'No dog-friendly rooms are open for these dates.' : 'No rooms are open for this stay.'}</p>
-          {inventory.minNights && inventory.minNights > nights && onStretch &&
-            <button type="button" className="btn btn--sm" onClick={() => onStretch(inventory.minNights!)}>Try {nightsLabel(inventory.minNights)}</button>}
+          {canStretch(inventory.minNights) && stretch &&
+            <button type="button" className="btn btn--sm" onClick={() => stretch(inventory.minNights!)}>Try {nightsLabel(inventory.minNights!)}</button>}
           <a href={'tel:' + business.phoneE164}>Call the front desk at {business.phone}</a>
         </div>}
       {selected && <>
-        {facts?.photo && <Image className="wizard-photo" src={facts.photo} alt={roomName(selected)} width={480} height={270} sizes="(max-width: 640px) 90vw, 420px" />}
+        {facts?.photo && !rackOffer && <Image className="wizard-photo" src={facts.photo} alt={roomName(selected)} width={480} height={270} sizes="(max-width: 640px) 90vw, 420px" />}
         <p>{facts?.line} Sleeps {capacity(selected)}{facts?.dogFriendly ? ' · Dog-friendly' : ''}.</p>
         <label className="field">Guests
           <select value={adults} onChange={(e) => { setGuests(Number(e.target.value)); setTicketChoice(null); }}>

@@ -29,7 +29,7 @@ const GALLERY = [photos.kingRoom, photos.balconyChairs, photos.roomBearQuilt, ph
 
 const DOORS = [
   { href: '/stay/rooms', title: 'Rooms', photo: photos.roomPlaidQuilt, line: 'Every room type, with photos and live rates for your dates.' },
-  { href: '/stay/packages', title: 'Packages', photo: photos.heroNight, line: 'Lift ticket deals, every day you stay.' },
+  { href: '/stay/packages', title: 'Packages', photo: photos.heroNight, line: 'Ski & Stay packages, and lift ticket savings every night you stay.' },
   { href: '/stay/guest-info', title: 'Guest info', photo: homePhotos.entrance, line: 'Check-in, dogs, parking and the rest.' },
 ];
 
@@ -49,12 +49,13 @@ export default function StayPage() {
     },
     { title: <>Where <em>we are</em></>, body: <>On the Truckee, at the bottom of Alpine Meadows Road, a few minutes from Palisades Tahoe and Lake Tahoe.</> },
     {
-      // Lift ticket deals live here, not in a band of their own (management, Dec 5); the rack is on Packages.
+      // Lift ticket deals live here, not in a band of their own (management, Dec 5); the package wizard is on Packages.
+      // The promo code itself is never printed (Alex, Dec 22 2026).
       title: <>Lift ticket <em>deals</em></>,
       body: (
         <>
-          Every day you stay, our Palisades Tahoe promo code takes money off your lift tickets.{' '}
-          <Link className="text-link" href="/stay/packages#ski-deal">See the week</Link>
+          Every guest gets our Palisades Tahoe promo code: up to 40% off daily lift tickets, every night you stay. Or book a Ski &amp; Stay package with the tickets included.{' '}
+          <Link className="text-link" href="/stay/packages#ski-deal">See the packages</Link>
         </>
       ),
     },

@@ -89,7 +89,7 @@ export default function RoomsPage() {
           <div className="section-head">
             <p className="label label--accent" data-reveal>Room types</p>
             <Lines id="types-h" className="display-l" lines={['Choose your', <>dates <em>and room.</em></>]} />
-            <p className="lede" data-reveal data-reveal-delay="150">Pick your nights to see open rooms, live prices and lift tickets for your stay.</p>
+            <p className="lede" data-reveal data-reveal-delay="150">Pick your nights to see open rooms, live prices and lift tickets for your stay. Every guest gets our Palisades Tahoe promo code for up to 40% off lift tickets: ask the front desk once you’ve booked.</p>
           </div>
           <RoomFinder />
         </div>
