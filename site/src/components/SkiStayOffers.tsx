@@ -10,7 +10,7 @@ import './ski-packages.css';
 // BookingCenter has open for a package. With no package open, the promo code still shows.
 //
 // Its own look, apart from the rest of the site (Alex, Dec 22): the gondola photo behind it, bright ski oranges,
-// yellows and hot pink, and plain words that Palisades Tahoe and Alpine Meadows are the same resort.
+// yellows (pink only as a small accent), and plain words that Palisades Tahoe and Alpine Meadows are the same resort.
 //
 // The promo code itself is never printed (Alex): guests get it from the front desk once they've booked.
 // Discounts as Palisades Tahoe's partner page gave them on Dec 22, 2026: up to 40% Sunday to Friday, 35%

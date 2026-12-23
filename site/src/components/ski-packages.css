@@ -1,6 +1,7 @@
 /* Ski & Stay on /stay/packages (components/SkiStayOffers.tsx, SkiPackages.tsx). This one section steps away from the
    site's look on purpose (Alex, Dec 22 2026): the gondola photo behind it, bold ski-ticket type, and bright ski
-   orange, yellow and hot pink on alpine navy. Then the promo-code coupon and the package wizard. */
+   orange and yellow on alpine navy, with pink only as a small accent (step numbers, the Fresh pow badge; toned way
+   down at Alex's ask). Then the promo-code coupon and the package wizard. */
 
 .skp-section {
   --ski-navy: #0b1d3a; --ski-navy-2: #14315f; --ski-orange: #ff6a13; --ski-orange-ink: #c24600; --ski-yellow: #ffd21f;
@@ -26,15 +27,15 @@
   color: #fff; text-shadow: 0 2px 4px rgba(11, 29, 58, .5), 0 4px 24px rgba(11, 29, 58, .55); text-wrap: balance; }
 .skp-title em { display: block; font-style: normal; color: var(--ski-yellow); }
 .skp-same { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding: 14px 18px; border-radius: 14px;
-  background: rgba(11, 29, 58, .82); border: 2px solid var(--ski-pink); box-shadow: 5px 5px 0 var(--ski-pink); backdrop-filter: blur(4px); }
+  background: rgba(11, 29, 58, .82); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(4px); }
 .skp-same__logo { display: block; box-sizing: content-box; width: 150px; height: auto; padding: 8px 12px; border-radius: 8px; background: #fff; }
 .skp-same p { flex: 1 1 300px; margin: 0; line-height: 1.5; color: #fff; }
 .skp-same b { color: var(--ski-yellow); }
 .skp-lede { font-size: var(--fs-lede); line-height: 1.5; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .45); }
 
-/* Every guest's promo code: a hot pink panel with a yellow coupon. The code itself is never printed. */
+/* Every guest's promo code: a navy panel with a yellow coupon. The code itself is never printed. */
 .skp-code { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 30px; max-width: 1180px; margin: 0 auto 48px; padding: 24px 28px;
-  border-radius: 16px; background: var(--ski-pink-deep); color: #fff; box-shadow: 7px 7px 0 var(--ski-yellow); }
+  border-radius: 16px; background: var(--ski-navy-2); border: 1px solid rgba(255, 255, 255, .16); color: #fff; box-shadow: 7px 7px 0 var(--ski-yellow); }
 .skp-code__coupon { flex: none; padding: 14px 18px 11px; border: 3px dashed var(--ski-navy); border-radius: 10px; background: var(--ski-yellow); color: var(--ski-navy);
   text-align: center; transform: rotate(-4deg); }
 .skp-code__coupon b { display: block; font: 900 2.3rem/.95 var(--font-ticket), var(--font-sans), sans-serif; text-transform: uppercase; white-space: nowrap; }
@@ -59,13 +60,13 @@
   background: #fff; color: var(--ski-navy); text-align: left; font: inherit; cursor: pointer; transition: transform .2s var(--ease), box-shadow .2s; }
 .skp-week:hover { transform: translateY(-3px); box-shadow: 5px 5px 0 var(--ski-yellow); }
 .skp-week:focus-visible { outline: 3px solid var(--ski-yellow); outline-offset: 3px; }
-.skp-week[aria-pressed='true'] { border-color: var(--ski-orange); box-shadow: 7px 7px 0 var(--ski-pink); transform: translateY(-3px); }
+.skp-week[aria-pressed='true'] { border-color: var(--ski-orange); box-shadow: 7px 7px 0 var(--ski-yellow); transform: translateY(-3px); }
 .skp-week__dates { font: 900 2.5rem/.9 var(--font-ticket), var(--font-sans), sans-serif; text-transform: uppercase; color: var(--ski-navy); }
 .skp-week[aria-pressed='true'] .skp-week__dates { color: var(--ski-orange-ink); }
 .skp-week__line { font-weight: 700; }
 .skp-week__price { font-size: .95rem; color: #33415c; }
 .skp-week__price b { color: var(--ski-orange-ink); font-weight: 800; }
-.skp-week__left { font-size: .86rem; font-weight: 800; color: var(--ski-pink-deep); }
+.skp-week__left { font-size: .86rem; font-weight: 800; color: var(--ski-orange-ink); }
 
 /* The snow note: only on a week the forecast reaches. "Fresh pow" once the week before adds up to a powder week. */
 .skp-snow { display: grid; gap: 7px; margin-top: 4px; padding-top: 10px; border-top: 2px dashed #c9d6ea; font-size: .92rem; font-weight: 600; line-height: 1.4; color: #1c3d6e; }
