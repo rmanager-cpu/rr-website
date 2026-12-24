@@ -21,7 +21,7 @@ import './dine.css';
 export const metadata: Metadata = {
   title: 'Tahoe City Restaurant & Bar',
   description:
-    'Dinner nightly from 5 PM by the stone fireplace, happy hour Monday to Friday 3–5 PM at the round bar, and weekend breakfast on the Truckee River in Tahoe City.',
+    'Dinner nightly from 5 PM by the stone fireplace, happy hour Monday to Friday 3–5 PM at the round bar, weekend breakfast and lunch on the Truckee River in Tahoe City, and dinner for takeout or delivery.',
   alternates: { canonical: '/dine' },
 };
 
@@ -56,7 +56,7 @@ function dayViews(menus: Menu[]): Record<'weekdays' | 'weekends', Seg[]> {
     const dinner: Seg = { label: 'Dinner', start: hours.dinner.opens, end: hours.dinner.closes, kind: 'pm' };
     return {
       weekdays: [{ label: 'Happy hour', start: hours.happyHour.opens, end: hours.happyHour.closes, kind: 'hh', hh: true }, dinner],
-      weekends: [{ label: 'Breakfast', start: hours.breakfast.opens, end: hours.breakfast.closes, kind: 'am' }, dinner],
+      weekends: [{ label: 'Breakfast', start: hours.breakfast.opens, end: hours.breakfast.closes, kind: 'am' }, { label: 'Lunch', start: hours.lunch.opens, end: hours.lunch.closes, kind: 'am' }, dinner],
     };
   }
   return views;

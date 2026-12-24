@@ -54,7 +54,7 @@ export function TakeoutBar() {
       <aside ref={barRef} className="turkey-bar togo-bar" aria-label="Takeout and delivery">
         <p className="turkey-bar__text">
           <strong>Did you know we deliver?</strong>
-          <span>Order online nightly from {takeout.opensLabel} · pickup or delivery</span>
+          <span>Takeout or delivery, order online nightly from {takeout.opensLabel}</span>
         </p>
         <Link className="btn btn--sm turkey-bar__btn" href="/dine/menus/order">Order online</Link>
         <button type="button" className="turkey-bar__close" onClick={hide} aria-label="Hide the delivery bar">

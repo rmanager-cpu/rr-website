@@ -111,7 +111,7 @@ export default async function Home() {
                 <Lines as="h3" className="display-l" lines={[<>The river, <em>right now.</em></>]} />
               </div>
               <ul className="hm-hours" data-reveal data-reveal-delay="150" aria-label="Hours">
-                {[hours.dinner, hours.happyHour, hours.breakfast].map((h) => (
+                {[hours.dinner, hours.happyHour, hours.breakfast, hours.lunch].map((h) => (
                   <li key={h.label}>
                     <span>{h.label}</span>
                     <span>{dayspan(h.dayList)}, {spoken(h.time)}</span>

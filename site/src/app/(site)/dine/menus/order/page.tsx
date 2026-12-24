@@ -32,7 +32,7 @@ export default async function OrderPage({ searchParams }: { searchParams?: { tur
   const dinner = menu ? withOnlinePrices(menu) : null;
   return (
     <>
-      <JsonLd data={breadcrumbSchema('Order online', '/dine/menus/order')} />
+      <JsonLd data={breadcrumbSchema('Takeout & delivery', '/dine/menus/order')} />
       <SiteHeader />
       {turkey !== 'off' ? <TurkeyPlate phase={turkey} online={online} /> : takeout.on ? <OrderNow dinner={dinner} /> : <ComingSoon />}
     </>

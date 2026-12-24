@@ -14,7 +14,9 @@ export const metadata: Metadata = {
   alternates: { canonical: '/visit' },
 };
 
-const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${business.name}, ${fullAddress}`)}`;
+// The listing itself on Google Maps (reviews, photos, hours), and turn-by-turn directions to it.
+const mapsUrl = business.google.maps;
+const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${business.name}, ${fullAddress}`)}`;
 
 // Ways in. Facts from the Guest Info page; keep them in step with it.
 const WAYS = [
@@ -36,6 +38,7 @@ const HOURS = [
   { name: hours.dinner.label, days: hours.dinner.days, time: hours.dinner.time },
   { name: hours.happyHour.label, days: `${hours.happyHour.days}. ${hours.happyHour.note}.`, time: hours.happyHour.time },
   { name: hours.breakfast.label, days: hours.breakfast.days, time: hours.breakfast.time },
+  { name: hours.lunch.label, days: hours.lunch.days, time: hours.lunch.time },
   { name: 'Holidays', days: `${holidayHours.name}. Dinner only.`, time: holidayHours.time },
   { name: 'Check-in', days: 'The lodge', time: lodging.checkIn },
   { name: 'Check-out', days: 'The lodge', time: lodging.checkOut },
@@ -56,7 +59,7 @@ export default function VisitPage() {
           <Lines as="h1" className="display-xl" lines={['Find us', <em key="e">on the river.</em>]} />
           <p className="lede" data-reveal data-reveal-delay="300">On Highway 89 between Tahoe City and Palisades Tahoe, right on the Truckee. Free parking on site.</p>
           <div className="btn-row" data-reveal data-reveal-delay="450">
-            <a href={mapsUrl} className="btn" target="_blank" rel="noopener">Get directions</a>
+            <a href={directionsUrl} className="btn" target="_blank" rel="noopener">Get directions</a>
             <a href={`tel:${business.phoneE164}`} className="btn btn--ghost">Call {business.phone}</a>
           </div>
         </div>
@@ -104,7 +107,7 @@ export default function VisitPage() {
         <div className="container">
           <div className="section-head">
             <p className="label label--accent" data-reveal>Hours</p>
-            <Lines id="vi-hours-h" className="display-l" lines={['Dinner every night,', <em key="e">breakfast on weekends.</em>]} />
+            <Lines id="vi-hours-h" className="display-l" lines={['Dinner every night,', <em key="e">breakfast and lunch on weekends.</em>]} />
           </div>
           <ul className="rows vi-hours">
             {HOURS.map((h, i) => (
@@ -134,8 +137,20 @@ export default function VisitPage() {
               </li>
             ))}
           </ol>
+          {/* Google's own map of the listing: loads only when it scrolls near, needs no key, costs nothing. */}
+          <div className="vi-map" data-reveal>
+            <iframe
+              src={business.google.embed}
+              title={`Map: ${business.name} on Highway 89, Tahoe City`}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+          </div>
           <p className="vi-ways__map" data-reveal>
-            <a href={mapsUrl} className="link-arrow" target="_blank" rel="noopener">Open the map</a>
+            <a href={directionsUrl} className="link-arrow" target="_blank" rel="noopener">Get directions</a>
+            <a href={mapsUrl} className="link-arrow" target="_blank" rel="noopener">See us on Google Maps</a>
+            <a href={business.google.review} className="link-arrow" target="_blank" rel="noopener">Been in? Leave us a Google review</a>
           </p>
         </div>
       </section>

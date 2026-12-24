@@ -38,6 +38,7 @@ export function SiteFooter() {
               <li>{hours.dinner.label} {hours.dinner.days.toLowerCase()}, {to(hours.dinner.time)}</li>
               <li>{hours.happyHour.label} {to(hours.happyHour.days)}, {to(hours.happyHour.time)}</li>
               <li>{hours.breakfast.label}, {to(hours.breakfast.time)}</li>
+              <li>{hours.lunch.label}, {to(hours.lunch.time)}</li>
               <li>{holidayHours.name}: dinner only, {to(holidayHours.time)}</li>
               <li>Check-in {lodging.checkIn}, check-out {lodging.checkOut}</li>
             </ul>

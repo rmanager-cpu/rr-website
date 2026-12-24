@@ -2,6 +2,7 @@
 // lodge with a restaurant, here are the address, phone, hours, menu and reservation links.
 import { business, holidayHours, hours, sectionFor, SITE_URL } from '@/content/site';
 import { photos } from '@/content/photos';
+import { takeout } from '@/content/takeout';
 import { todayInTahoe } from '@/lib/events/recurrence';
 
 const address = {
@@ -13,7 +14,30 @@ const address = {
   addressCountry: business.address.country,
 };
 
+const geo = { '@type': 'GeoCoordinates', latitude: business.geo.latitude, longitude: business.geo.longitude };
+
 const abs = (path: string) => new URL(path, SITE_URL).toString();
+
+/** The three things guests (and the assistants booking for them) come to do: reserve a table, order takeout or
+ *  delivery, book a room. Search engines and AI tools read these as the ways to act on the listing. */
+const reserveTableAction = {
+  '@type': 'ReserveAction',
+  name: 'Reserve a table',
+  target: { '@type': 'EntryPoint', urlTemplate: business.links.reserveTable, actionPlatform: ['https://schema.org/DesktopWebPlatform', 'https://schema.org/MobileWebPlatform'] },
+  result: { '@type': 'FoodEstablishmentReservation', name: 'Table at River Ranch' },
+};
+const orderAction = {
+  '@type': 'OrderAction',
+  name: 'Order takeout or delivery',
+  target: { '@type': 'EntryPoint', urlTemplate: abs('/dine/menus/order'), actionPlatform: ['https://schema.org/DesktopWebPlatform', 'https://schema.org/MobileWebPlatform'] },
+  deliveryMethod: ['http://purl.org/goodrelations/v1#DeliveryModePickUp', 'http://purl.org/goodrelations/v1#DeliveryModeOwnFleet'],
+};
+const bookRoomAction = {
+  '@type': 'ReserveAction',
+  name: 'Book a room',
+  target: { '@type': 'EntryPoint', urlTemplate: abs(business.links.bookRoom), actionPlatform: ['https://schema.org/DesktopWebPlatform', 'https://schema.org/MobileWebPlatform'] },
+  result: { '@type': 'LodgingReservation', name: 'Room at River Ranch Lodge' },
+};
 
 function openingHours() {
   return Object.values(hours).map((h) => ({
@@ -44,6 +68,8 @@ export function organizationSchema() {
     url: abs('/dine'),
     telephone: business.phoneE164,
     address,
+    geo,
+    hasMap: business.google.maps,
     servesCuisine: ['American', 'Steakhouse', 'Seafood'],
     priceRange: '$$$',
     acceptsReservations: business.links.reserveTable,
@@ -52,6 +78,8 @@ export function organizationSchema() {
     openingHoursSpecification: openingHours(),
     specialOpeningHoursSpecification: holidayOpeningHours(),
     image: [abs(photos.fireplaceRoom.src), abs(photos.roundBar.src)],
+    sameAs: [business.google.maps, business.links.reserveTable],
+    potentialAction: takeout.on ? [reserveTableAction, orderAction] : [reserveTableAction],
   };
   return {
     '@context': 'https://schema.org',
@@ -65,13 +93,16 @@ export function organizationSchema() {
         telephone: business.phoneE164,
         email: business.email.lodge,
         address,
+        geo,
+        hasMap: business.google.maps,
         numberOfRooms: business.rooms,
         checkinTime: '15:00',
         checkoutTime: '11:00',
         petsAllowed: true,
         image: [abs(photos.heroDay.src), abs(photos.balconySnowyRiver.src), abs(photos.heroDusk.src)],
-        sameAs: [business.social.facebook, business.social.instagram],
+        sameAs: [business.google.maps, business.social.facebook, business.social.instagram],
         containsPlace: { '@id': `${SITE_URL}/#restaurant` },
+        potentialAction: bookRoomAction,
       },
       restaurant,
       {

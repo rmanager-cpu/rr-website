@@ -16,7 +16,7 @@ export type DayEvent = {
   href: string | null;
   line: string | null;
   music: boolean;
-  /** dinner and breakfast from the regular hours, not from the events calendar */
+  /** dinner, breakfast and lunch from the regular hours, not from the events calendar */
   regular: boolean;
   /** the calendar category, or null for the regular hours */
   category: Category | null;
@@ -125,6 +125,7 @@ export function buildDays(series: EventSeries[], pages: EventPage[], today: stri
     } else if (!closed) {
       if (wd >= 6) {
         events.push({ key: `breakfast-${date}`, title: hours.breakfast.label, time: spoken(hours.breakfast.time), chip: 'plain', chipLabel: 'Every weekend', href: '/dine/menus', line: null, music: false, regular: true, category: null, sort: hours.breakfast.opens });
+        events.push({ key: `lunch-${date}`, title: hours.lunch.label, time: spoken(hours.lunch.time), chip: 'plain', chipLabel: 'Every weekend', href: '/dine/menus/weekend-lunch', line: null, music: false, regular: true, category: null, sort: hours.lunch.opens });
       }
       events.push({ key: `dinner-${date}`, title: hours.dinner.label, time: spoken(hours.dinner.time), chip: 'plain', chipLabel: 'Every night', href: '/dine/menus', line: null, music: false, regular: true, category: null, sort: hours.dinner.opens });
     }

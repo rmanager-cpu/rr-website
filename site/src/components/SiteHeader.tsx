@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { business, sectionFor, sections, sharedNav, type NavItem } from '@/content/site';
+import { takeout } from '@/content/takeout';
 import { ChevronDown } from './Icons';
 
 const isCurrent = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
@@ -164,6 +165,7 @@ export function SiteHeader({ variant = 'solid', solidAfter = 0.04 }: Props) {
             <div className="btn-row">
               <Link href={business.links.bookRoom} className="btn">Book a room</Link>
               <a href={business.links.reserveTable} className="btn btn--ghost" rel="noopener">Reserve a table</a>
+              {takeout.on && <Link href="/dine/menus/order" className="btn btn--ghost">Takeout &amp; delivery</Link>}
             </div>
             <a href={`tel:${business.phoneE164}`}>{business.phone}</a>
           </div>
