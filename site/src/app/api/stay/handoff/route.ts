@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
     const from = referer && URL.canParse(referer) ? new URL(referer) : null;
     if (from?.origin === req.nextUrl.origin && /^\/stay(?:\/|$)/.test(from.pathname)) promo = cleanPromo(from.searchParams.get('promo'));
   }
-  const fields = handoffFields({ checkIn, checkOut, roomType: q.get('roomType'), promoApplied: Boolean(promo),
+  const fields = handoffFields({ checkIn, checkOut, roomType: q.get('roomType'), promoApplied: Boolean(promo), from: q.get('from'),
     cart: q.get('cart') === '1', lines: parse(q.get('lines')), details: dateForm ? { source: 'dates' } : parse(q.get('details')) });
   if (!fields) return new Response('Please choose your dates again.', { status: 400 });
 

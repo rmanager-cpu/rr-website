@@ -12,7 +12,7 @@ export default async function Submissions() {
   return (
     <>
       <h1>Every submission</h1>
-      <p className="help">BookingCenter handoffs show the choices guests took to checkout. Check BookingCenter for the confirmed reservation before recording a sale.</p>
+      <p className="help">BookingCenter handoffs show the choices guests took to checkout. “Came from” says which ad, email, post or flyer brought them, for up to 30 days. Check BookingCenter for the confirmed reservation before recording a sale.</p>
       <p className="help">Every send of the Careers, Request to play and Weddings “Ask about your date” forms, newest first, including ones that were sent back to fix something and ones that looked like a bot. Saved applications and band requests also appear under Applications or Band requests. Wedding asks become leads in Venio by themselves, and are emailed to events@ too; reply to the couple from that email. The Wall’s stories arrive by email.</p>
       {list.length === 0 && <p className="help">Nothing logged yet.</p>}
       {list.map((s) => (
@@ -25,6 +25,7 @@ export default async function Submissions() {
               {s.fields._emailed === 'yes' && <span className="tag" style={{ marginRight: 6 }}>emailed to events@</span>}
               {s.fields._venio === 'yes' && <span className="tag" style={{ marginRight: 6 }}>lead in Venio</span>}
               {s.fields._venio === 'no' && <span className="tag" style={{ marginRight: 6, background: '#fff1cc', color: '#7a5200' }}>not in Venio</span>}
+              {typeof s.fields['Came from'] === 'string' && <span className="tag" style={{ marginRight: 6, background: '#dff3e3', color: '#1d6b34' }}>from: {s.fields['Came from']}</span>}
               <span className="tag">{s.saved ? 'saved' : 'not saved: needed fixing'}</span>
             </span>
           </div>

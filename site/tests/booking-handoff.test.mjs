@@ -5,13 +5,15 @@ import { NextRequest } from 'next/server.js';
 
 const aliases = registerHooks({
   resolve(specifier, context, next) {
-    if (specifier.startsWith('@/lib/bookingcenter')) return next(new URL('../src/' + specifier.slice(2) + '.ts', import.meta.url).href, context);
+    if (specifier === './arrival') return next('./arrival.ts', context);
+    if (specifier.startsWith('@/lib/bookingcenter') || specifier.startsWith('@/lib/ads')) return next(new URL('../src/' + specifier.slice(2) + '.ts', import.meta.url).href, context);
     if (specifier === 'next/server') return next('next/server.js', context);
     if (specifier === '@/lib/form-log') return { shortCircuit: true, url: 'data:text/javascript,export const rows=[]; export const logSubmission=(row)=>rows.push(row)' };
     return next(specifier, context);
   },
 });
 const { bookOnBookingCenter, loggedBookingLink } = await import('../src/components/booking/handoff.ts');
+const { noteArrival } = await import('@/lib/ads/browser');
 const { GET } = await import('../src/app/api/stay/handoff/route.ts');
 const { rows } = await import('@/lib/form-log');
 aliases.deregister();
@@ -209,4 +211,35 @@ test('the full tier prefix and suffix survive handoff logging', async () => {
   const url = new URL(loggedBookingLink(href, { source: 'rack' }, lines, true), 'https://ranch.test');
   await GET(new NextRequest(url));
   assert.equal(rows[0].fields['Selected plans'], plan + ' · 1 room(s) · 4 guest(s)');
+});
+
+test('an ad visitor who goes to checkout is logged as a Google ad and counted once by Google', async (t) => {
+  const b = browser(t);
+  const saved = {};
+  const scripts = [];
+  globalThis.window.localStorage = { getItem: (k) => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; } };
+  globalThis.window.location = { protocol: 'https:', hostname: 'www.riverranchlodge.com', search: '?gclid=abc123' };
+  globalThis.document.head = { appendChild: (s) => scripts.push(s.src) };
+  const make = globalThis.document.createElement;
+  globalThis.document.createElement = (tag) => (tag === 'script' ? {} : make(tag));
+  noteArrival();
+  assert.deepEqual(scripts, ['https://www.googletagmanager.com/gtag/js?id=AW-18617081846']);
+  assert.doesNotMatch(JSON.stringify(saved), /abc123/); // Google's click ID is never kept
+  bookOnBookingCenter({ ...stay, details: { source: 'rack', guests: 2, tickets: 4, skiDays: 2, total: 1036 } });
+  const events = globalThis.window.dataLayer.map((a) => [...a]).filter((a) => a[0] === 'event');
+  assert.equal(events.length, 1);
+  assert.equal(events[0][1], 'conversion');
+  assert.equal(events[0][2].send_to, 'AW-18617081846/aEMxCJ-04tgdEPa_qK1F');
+  assert.equal(events[0][2].value, 1036);
+  assert.equal(b.beacons.length, 1);
+  await GET(new NextRequest(b.beacons[0]));
+  assert.equal(rows[0].fields['Came from'], 'Google ad');
+});
+
+test('the log takes only our own labels for where someone came from', async () => {
+  const url = 'https://ranch.test/api/stay/handoff?checkIn=2026-12-06&checkOut=2026-12-09&from=';
+  await GET(new NextRequest(url + encodeURIComponent('<script>')));
+  await GET(new NextRequest(url + 'Flyer'));
+  assert.equal(rows[0].fields['Came from'], undefined);
+  assert.equal(rows[1].fields['Came from'], 'Flyer');
 });

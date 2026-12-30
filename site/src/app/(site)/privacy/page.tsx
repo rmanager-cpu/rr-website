@@ -5,11 +5,12 @@ import { business, fullAddress } from '@/content/site';
 import { breadcrumbSchema, JsonLd } from '@/lib/schema';
 
 // The privacy policy, written from what the site actually does (Nov 2026): forms that save to the database,
-// cookieless visit counts (Vercel Web Analytics, public pages only), a staff sign-in cookie, and hand-offs to BookingCenter, OpenTable and Toast.
+// cookieless visit counts (Vercel Web Analytics, public pages only), Google's ad tag for visitors who came from our Google ads
+// only (lib/ads/browser.ts), a staff sign-in cookie, and hand-offs to BookingCenter, OpenTable and Toast.
 // It covers what California's CalOPPA asks for (what we collect, who gets it, how to review or change it, how
 // changes are announced, an effective date, Do Not Track). Update EFFECTIVE and the matching section whenever
 // the site starts collecting something new (analytics, a newsletter sign-up, payments).
-const EFFECTIVE = 'December 6, 2026';
+const EFFECTIVE = 'December 30, 2026';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -29,11 +30,14 @@ export default function PrivacyPage() {
             <p className="label label--accent">The fine print</p>
             <h1 className="display-l" style={{ margin: 0 }}>Privacy <em>policy.</em></h1>
             <p className="muted" style={{ margin: 0 }}>Effective {EFFECTIVE}</p>
+            <p className="muted" style={{ margin: 0 }}>
+              What changed: if you come here from one of our Google ads, Google can now count whether you went on to checkout. See Google ads and Cookies below.
+            </p>
           </div>
 
           <p className="lede">
-            Short version: we only collect what you send us, we use it to answer you, and we don’t sell it, rent it or use it for advertising. This
-            policy covers riverranchlodge.com, run by {business.name}, {fullAddress}.
+            Short version: we only collect what you send us, we use it to answer you, and we don’t sell it or rent it. If one of our Google
+            ads brought you here, we also count whether you went on to checkout. This policy covers riverranchlodge.com, run by {business.name}, {fullAddress}.
           </p>
 
           <div>
@@ -44,7 +48,7 @@ export default function PrivacyPage() {
               <li><strong>Band and performer requests:</strong> your act’s name, a contact name, email or phone, links to your music and the dates you’re open.</li>
               <li><strong>The Wall:</strong> what you tell us about a photo, plus a name and a way to reach you if you leave them.</li>
               <li><strong>Event inquiries and email:</strong> whatever you write to us, including your name, contact details, dates and guest count.</li>
-              <li><strong>Room booking:</strong> when you continue to checkout, we record the dates, room, guest count, ticket and dog choices, and prices available here so the front desk can check bookings against ticket inventory. You enter contact and payment details on BookingCenter.</li>
+              <li><strong>Room booking:</strong> when you continue to checkout, we record the dates, room, guest count, ticket and dog choices, and prices available here so the front desk can check bookings against ticket inventory. If you came from one of our ads, emails, posts or flyers in the last 30 days, we note which kind. You enter contact and payment details on BookingCenter.</li>
             </ul>
             <p>Please don’t put payment card numbers, Social Security numbers or health details in our forms. We never ask for them there.</p>
             <p>
@@ -56,8 +60,14 @@ export default function PrivacyPage() {
               country and the kind of device, without cookies and without identifying you. We use the counts only to see which pages people find useful.
             </p>
             <p>
-              <strong>Cookies.</strong> The public site sets no advertising or analytics cookies. The only cookie we set is a sign-in cookie for staff using our
-              internal tools.
+              <strong>Google ads.</strong> If you come here by clicking one of our Google ads, we load Google’s ad tag. It tells Google that the click reached our site,
+              whether you went on to checkout and the price shown, so we know if the ad worked. It doesn’t send your name or contact details, and we’ve turned off its use for
+              personalized ads. If you didn’t come from one of our Google ads, the tag never loads
+              on this site. When you finish a room booking, BookingCenter’s confirmation page may also send Google the booking number and total, so we can match it to an ad.
+            </p>
+            <p>
+              <strong>Cookies.</strong> Google’s ad tag sets a cookie that remembers the ad click, only for visitors who came from our Google ads. Otherwise the public site sets no
+              advertising or analytics cookies. We also set a sign-in cookie for staff using our internal tools. Your browser keeps a note for 30 days of which kind of ad, email, post or flyer brought you here.
               The Wall keeps a copy of what you sent in your own browser, so you can see it again on that device.
             </p>
           </div>
@@ -77,6 +87,7 @@ export default function PrivacyPage() {
             <ul>
               <li><strong>Our staff,</strong> who need it to answer you. Resumes and applications are visible only to managers signed in to our internal tools.</li>
               <li><strong>Our service providers,</strong> who host and run the site for us under their own security terms: Vercel (hosting), Supabase (the database where form answers are stored) and Google Workspace (our email).</li>
+              <li><strong>Google Ads,</strong> to count what our ads lead to, as described above.</li>
               <li><strong>When the law requires it,</strong> or to protect our guests, staff or property.</li>
             </ul>
             <p>
@@ -102,10 +113,10 @@ export default function PrivacyPage() {
             </p>
             <p>
               <strong>California residents.</strong> We don’t share personal information with other businesses for their own marketing, so there’s nothing to opt out
-              of under California’s “Shine the Light” law. Since we don’t sell or share personal information, Global Privacy Control signals don’t change anything here.
+              of under California’s “Shine the Light” law. If your browser sends a Global Privacy Control signal, we don’t load Google’s ad tag.
             </p>
             <p>
-              <strong>Do Not Track.</strong> We don’t track visitors across other websites, so a browser’s Do Not Track setting doesn’t change what this site does.
+              <strong>Do Not Track.</strong> If your browser’s Do Not Track setting is on, we don’t load Google’s ad tag. Nothing else on this site follows you to other websites.
             </p>
           </div>
 

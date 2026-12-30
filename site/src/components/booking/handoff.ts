@@ -2,6 +2,7 @@
 
 import { bookingCenterUrl, bookingLinkDates } from '@/lib/bookingcenter';
 import type { HandoffDetails } from '@/lib/bookingcenter/handoff-log';
+import { reportCheckout, withArrival } from '@/lib/ads/browser';
 
 // Straight to BookingCenter's Payment step, with the rooms the guest picked on our site already in their cart.
 //
@@ -44,13 +45,13 @@ export function loggedBookingLink(href: string, details?: HandoffDetails, lines?
 }
 
 export function followBookingCenterLink(href: string, details?: HandoffDetails) {
-  window.location.href = loggedBookingLink(href, details);
+  window.location.href = withArrival(loggedBookingLink(href, details));
 }
 
 /** Records the handoff without standing in the way of it: the booking tab goes to BookingCenter directly. */
 function logHandoff(url: string) {
   try {
-    void fetch(url + '&beacon=1', { keepalive: true, credentials: 'same-origin' }).catch(() => {});
+    void fetch(withArrival(url) + '&beacon=1', { keepalive: true, credentials: 'same-origin' }).catch(() => {});
   } catch {
     // Logging is a nicety; never block a booking on it.
   }
@@ -65,6 +66,7 @@ export function bookOnBookingCenter(opts: Handoff): boolean {
   const name = `rrbook${Math.floor(Math.random() * 1e9)}`;
   const tab = window.open('about:blank', name);
   logHandoff(loggedBookingLink(resultsUrl, opts.details, lines, Boolean(tab && lines.length)));
+  reportCheckout(opts.details?.total ?? opts.details?.roomAfterTax);
   if (!tab) {
     window.location.href = resultsUrl;
     return false;

@@ -1,3 +1,5 @@
+import { isArrival } from '@/lib/ads/arrival';
+
 export type HandoffDetails = {
   source: 'rack' | 'rooms' | 'group' | 'dates' | 'short-stay';
   releaseId?: string;
@@ -33,6 +35,7 @@ export function handoffFields(input: unknown): Record<string, unknown> | null {
     Destination: event.cart === true ? 'Cart requested' : 'Room selection',
     'Promo applied': event.promoApplied === true ? 'Yes' : 'No',
   };
+  if (isArrival(event.from)) fields['Came from'] = event.from;
   if (roomCode(event.roomType)) fields.Room = event.roomType;
   if (typeof details.source === 'string' && ['rack', 'rooms', 'group', 'dates', 'short-stay'].includes(details.source)) fields.Source = details.source;
   if (typeof details.releaseId === 'string' && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(details.releaseId)) fields.Release = details.releaseId;
