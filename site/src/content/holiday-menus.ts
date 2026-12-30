@@ -9,10 +9,22 @@ type HolidayMenu = { slug: string; label: string; headline: string; em: string; 
 export const holidayHome: { menus: HolidayMenu[]; coming: { slug: string; line: string } | null } = {
   menus: [
     { slug: 'christmas-eve-day-dinner', label: 'Christmas Eve & Christmas Day', headline: 'Christmas dinner.', em: 'The menu’s up.', button: 'View the Christmas menu' },
-    { slug: 'new-years-eve-2026', label: 'New Year’s Eve', headline: 'Ring it in.', em: 'The menu’s up.', button: 'View the New Year’s Eve menu' },
+    // Management, 2026-12-20: one menu for New Year's Eve and New Year's Day.
+    { slug: 'new-years-eve-2026', label: 'New Year’s Eve & New Year’s Day', headline: 'Ring it in.', em: 'The menu’s up.', button: 'View the New Year’s menu' },
   ],
-  // Management, 2026-12-18: the New Year's Eve menu is still being finished.
-  coming: { slug: 'new-years-eve-2026', line: 'New Year’s Eve menu coming very soon.' },
+  coming: null,
+};
+
+// The bar along the bottom of every public page (components/HolidayMenuBar.tsx), in the delivery bar's place
+// (management, 2026-12-29). It goes by the Tahoe date in the browser, so cached pages never need rebuilding:
+// it shows until the end of `until` and comes down by itself. Keep `until` the same as the menu's "Show until"
+// in /admin; null `holidayBar` turns it off.
+export const holidayBar: { slug: string; title: string; days: [string, string]; until: string } | null = {
+  slug: 'new-years-eve-2026',
+  title: 'New Year’s dinner, three courses',
+  /** The two days it's served, YYYY-MM-DD (dinner only, holidayHours in content/site.ts). */
+  days: ['2026-12-31', '2027-01-01'],
+  until: '2027-01-01',
 };
 
 export type HolidayCard = { label: string; headline: string; em: string; buttons: { href: string; label: string }[]; coming: string | null };

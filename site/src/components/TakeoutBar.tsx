@@ -8,11 +8,11 @@ import './turkey-bar.css';
 
 const HIDDEN_KEY = 'rr-takeout-bar-hidden';
 
-/** A small "we deliver" strip along the bottom of every public page while takeout is on (content/takeout.ts),
- *  in the turkey bar's styles. It stays off the order page (which says all of this) and steps aside while the
- *  Ski & Stay bar sits at the bottom (SkiBanner sets html[data-ski-bar="bottom"]; Ski & Stay leads in winter).
- *  A guest can hide it for the rest of their visit. The spacer under the footer takes the bar's height, so it
- *  never covers the end of the page. */
+/** A small "we deliver" strip along the bottom of every public page while takeout and its bar are on
+ *  (content/takeout.ts), in the turkey bar's styles. It stays off the order page (which says all of this) and
+ *  steps aside while the Ski & Stay bar sits at the bottom (SkiBanner sets html[data-ski-bar="bottom"]; Ski &
+ *  Stay leads in winter). A guest can hide it for the rest of their visit. The spacer under the footer takes
+ *  the bar's height, so it never covers the end of the page. */
 export function TakeoutBar() {
   const pathname = usePathname();
   const [hidden, setHidden] = useState(true);
@@ -27,7 +27,7 @@ export function TakeoutBar() {
     }
   }, []);
 
-  const showing = takeout.on && !hidden && !pathname?.startsWith('/dine/menus/order');
+  const showing = takeout.on && takeout.bar && !hidden && !pathname?.startsWith('/dine/menus/order');
 
   useEffect(() => {
     const bar = barRef.current;

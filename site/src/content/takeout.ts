@@ -9,6 +9,9 @@
 export const takeout = {
   /** Management, Dec 5, 2026: takeout and delivery on. */
   on: true,
+  /** The "Did you know we deliver?" strip along the bottom of every page (components/TakeoutBar.tsx). Management,
+   *  Dec 29, 2026: down, and the New Year's menu bar has the bottom (content/holiday-menus.ts). True brings it back. */
+  bar: false,
   orderUrl: 'https://order.toasttab.com/online/river-ranch-lodge-restaurant-2285-river-rd',
   /** When online orders open each night. Toast's own schedule is the real gate. */
   opensLabel: '5 PM',

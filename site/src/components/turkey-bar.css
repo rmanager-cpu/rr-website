@@ -40,6 +40,8 @@
   .turkey-bar__btn { padding: 0 12px; letter-spacing: 0.08em; }
 }
 
-/* The delivery bar (components/TakeoutBar.tsx) wears these styles too, and steps aside while the Ski & Stay bar
-   holds the bottom of the screen (SkiBanner sets html[data-ski-bar="bottom"]). */
-html[data-ski-bar="bottom"] .togo-bar, html[data-ski-bar="bottom"] .togo-bar-spacer { display: none; }
+/* The delivery bar (components/TakeoutBar.tsx) and the holiday menu bar (components/HolidayMenuBar.tsx) wear these
+   styles too, and step aside while the Ski & Stay bar holds the bottom of the screen (SkiBanner sets
+   html[data-ski-bar="bottom"]). */
+html[data-ski-bar="bottom"] .togo-bar, html[data-ski-bar="bottom"] .togo-bar-spacer,
+html[data-ski-bar="bottom"] .hol-bar, html[data-ski-bar="bottom"] .hol-bar-spacer { display: none; }
