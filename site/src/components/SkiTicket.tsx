@@ -1,9 +1,11 @@
-import { Big_Shoulders_Display } from 'next/font/google';
+import localFont from 'next/font/local';
 import Image from 'next/image';
 import type { DayTicket, Mood, Sky } from '@/lib/skistay/widget';
 
-// The full rack and homepage use the same tear-off ticket face.
-export const ticketFont = Big_Shoulders_Display({ subsets: ['latin'], weight: ['800', '900'], display: 'swap', variable: '--font-ticket' });
+// The full rack and homepage use the same tear-off ticket face: Big Shoulders Display (SIL Open Font License),
+// weights 800–900, Latin. The file lives in the repo because Google Fonts started handing Vercel's build machine
+// a font link next/font/google can't read (Dec 29, 2026: every production build failed on it).
+export const ticketFont = localFont({ src: './fonts/big-shoulders-display-latin.woff2', weight: '800 900', display: 'swap', variable: '--font-ticket' });
 
 export const W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
