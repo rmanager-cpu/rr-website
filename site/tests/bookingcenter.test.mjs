@@ -64,6 +64,17 @@ test('"no availability" is an empty answer; any other error throws', () => {
   assert.throws(() => parseAvailability('<html>Service down</html>'), /unreadable/);
 });
 
+test('a stay of $1,000 or more is open, not closed: BookingCenter sends its totals with a comma', () => {
+  const a = parseAvailability(reply([
+    open({ code: 'K', units: 2, before: '1,000.00', after: '1,125.00', deposit: '200.00' }),
+    shut({ code: 'K', reason: 'Maximum Stay is 2 Nights' }),
+  ]));
+  assert.equal(a.rooms.length, 1);
+  assert.equal(a.rooms[0].beforeTax, 1000);
+  assert.equal(a.rooms[0].afterTax, 1125);
+  assert.deepEqual(a.closed, []);
+});
+
 test('minimum-stay notes', () => {
   assert.equal(minStayNights('Minimum Stay is 3 Nights'), 3);
   assert.equal(minStayNights('minimum stay 2 nights'), 2);

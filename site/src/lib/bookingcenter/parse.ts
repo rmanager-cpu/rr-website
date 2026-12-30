@@ -50,9 +50,11 @@ const textIn = (xml: string, tag: string) => {
   const inner = xml.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`))?.[1];
   return inner === undefined ? '' : decode(inner.replace(/<(?!!\[CDATA\[)[^>]*>/g, ''));
 };
+/** A number BookingCenter sent. Totals of $1,000 or more come with a comma ("1,068.75"). */
 const amount = (s: string) => {
-  const n = Number(s);
-  return s.trim() !== '' && Number.isFinite(n) ? n : null;
+  const plain = s.trim().replace(/,(?=\d{3}(?:\D|$))/g, '');
+  const n = Number(plain);
+  return plain !== '' && Number.isFinite(n) ? n : null;
 };
 
 /** The nights in a minimum-stay note ("Minimum Stay is 2 Nights"), else null. */
