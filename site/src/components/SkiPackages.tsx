@@ -44,7 +44,6 @@ function WeekCard({ w, on, pick }: { w: PackageWeek; on: boolean; pick: () => vo
   const lastOut = outs[outs.length - 1];
   const nights = [...new Set(w.arrivals.flatMap((a) => a.stays.map((s) => s.nights)))];
   const [base, ...cheaper] = w.prices;
-  const left = w.release.ticketsLeft;
   return (
     <button type="button" className={`skp-week${w.snow?.pow ? ' skp-week--pow' : ''}`} aria-pressed={on} onClick={pick}>
       <span className="skp-week__dates">{span(first, lastOut)}</span>
@@ -54,7 +53,6 @@ function WeekCard({ w, on, pick }: { w: PackageWeek; on: boolean; pick: () => vo
         {cheaper.map((p) => <span key={p.fromNights}> · <b>{usd(p.ticketPriceCents)}</b> on {p.fromNights}+ nights</span>)}
       </span>
       {w.snow && <SnowNote snow={w.snow} />}
-      {left <= 5 && <span className="skp-week__left">{left === 1 ? 'Last lift ticket' : `Only ${left} lift tickets left`}</span>}
     </button>
   );
 }

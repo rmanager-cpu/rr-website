@@ -62,7 +62,6 @@
 .skp-week__line { font-weight: 700; }
 .skp-week__price { font-size: .95rem; color: #33415c; }
 .skp-week__price b { color: var(--ski-orange-ink); font-weight: 800; }
-.skp-week__left { font-size: .86rem; font-weight: 800; color: var(--ski-orange-ink); }
 
 /* The snow note: only on a week the forecast reaches. "Fresh pow" once the week before adds up to a powder week. */
 .skp-snow { display: grid; gap: 7px; margin-top: 4px; padding-top: 10px; border-top: 2px dashed #c9d6ea; font-size: .92rem; font-weight: 600; line-height: 1.4; color: #1c3d6e; }
