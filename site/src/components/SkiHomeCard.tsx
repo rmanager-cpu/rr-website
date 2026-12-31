@@ -17,7 +17,7 @@ export function SkiHomeBanner({ deal }: { deal: Extract<SkiLiveSummary, { on: tr
     <div className={`skw skw-home ${ticketFont.variable}`}>
       <div className="skw-home__say">
         <div className="skw-home__intro">
-          <p className="skw-home__kicker">Ski &amp; Stay{deal.snowInches ? ` · ${deal.snowInches}″ on the mountain` : ''}</p>
+          <p className="skw-home__kicker">Ski &amp; Stay</p>
           <PalisadesLogo />
         </div>
         <h3 className="skw-title">{rack?.headline ?? 'Ski all day. Sleep at the Ranch.'}</h3>

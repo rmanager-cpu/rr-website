@@ -16,7 +16,7 @@ export function PalisadesLogo() {
   return <Image className="skw-partner-logo" src="/art/palisades-tahoe-logo.svg" alt="Palisades Tahoe" width={211} height={56} />;
 }
 
-/** What a dry day's ticket says where a snowy one gives its inches. */
+/** The word on a day's ticket stub. */
 export const MOOD_WORD: Record<Mood, string> = { bluebird: 'Bluebird', powder: 'Powder', sunny: 'Sunshine', cruiser: 'Cruiser' };
 
 export function ticketClass(x: DayTicket, deal: boolean): string {
@@ -83,7 +83,7 @@ export function TicketFace({ x, deal, riderPose }: { x: DayTicket; deal: boolean
         </span>
       </span>
       <span className="skw-tkt__stub">
-        <b>{x.total > 0 ? `${x.est ? '~' : ''}${x.total}″ new` : MOOD_WORD[x.mood]}</b>
+        <b>{MOOD_WORD[x.mood]}</b>
         <small>
           {x.hiF !== null ? `${x.est ? '~' : ''}${x.hiF}°` : x.gust === null ? (x.est ? 'estimate' : ' ') : null}
           {x.gust !== null && <span className={x.hiF !== null ? 'skw-wide' : undefined}>{x.hiF !== null ? ' · ' : ''}gusts {x.gust}</span>}

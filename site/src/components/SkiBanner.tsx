@@ -64,7 +64,7 @@ export function SkiBanner() {
       <aside ref={barRef} className={`ski-bar ski-bar--${where}`} aria-label="Ski and Stay deal">
         <p>
           <strong>Ski &amp; Stay · {skiPriceLine(deal)}</strong>
-          <span>Arrive {arrivalsText(deal.firstArrival, deal.lastArrival)}{deal.snowInches ? ` · ${deal.snowInches}″ on the mountain` : ''}</span>
+          <span>Arrive {arrivalsText(deal.firstArrival, deal.lastArrival)}</span>
         </p>
         <Link className="btn btn--sm" href="/stay/packages#ski-deal">See the deal</Link>
         <button type="button" className="ski-bar__close" onClick={hide} aria-label="Hide the ski deal bar">×</button>

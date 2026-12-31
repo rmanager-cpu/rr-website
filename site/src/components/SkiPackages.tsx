@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { BookingWizard } from '@/components/booking/BookingWizard';
 import { shortDate } from '@/components/booking/live';
-import type { PackageWeek, WeekSnow } from '@/lib/skistay/package-weeks';
+import type { PackageWeek } from '@/lib/skistay/package-weeks';
 import './ski-packages.css';
 
 // The Ski & Stay package wizard on /stay/packages (Alex, Dec 22 2026; it replaces the weather calendar): pick a
@@ -27,16 +27,6 @@ const nightsText = (ns: number[]) => {
   return lo === hi ? `${lo} ${lo === 1 ? 'night' : 'nights'}` : ns.length === 2 ? `${lo} or ${hi} nights` : `${lo} to ${hi} nights`;
 };
 
-function SnowNote({ snow }: { snow: WeekSnow }) {
-  const amount = `${snow.estimate ? 'About ' : ''}${snow.inches}″ of new snow forecast ${span(snow.from, snow.to)}`;
-  return (
-    <span className={snow.pow ? 'skp-snow skp-snow--pow' : 'skp-snow'}>
-      {snow.pow && <span className="skp-pow"><span aria-hidden="true">❄ </span>Fresh pow</span>}
-      <span>{amount}, the week before.</span>
-    </span>
-  );
-}
-
 function WeekCard({ w, on, pick }: { w: PackageWeek; on: boolean; pick: () => void }) {
   const first = w.arrivals[0].arrival;
   const last = w.arrivals[w.arrivals.length - 1].arrival;
@@ -45,14 +35,13 @@ function WeekCard({ w, on, pick }: { w: PackageWeek; on: boolean; pick: () => vo
   const nights = [...new Set(w.arrivals.flatMap((a) => a.stays.map((s) => s.nights)))];
   const [base, ...cheaper] = w.prices;
   return (
-    <button type="button" className={`skp-week${w.snow?.pow ? ' skp-week--pow' : ''}`} aria-pressed={on} onClick={pick}>
+    <button type="button" className="skp-week" aria-pressed={on} onClick={pick}>
       <span className="skp-week__dates">{span(first, lastOut)}</span>
       <span className="skp-week__line">Arrive {first === last ? WD[parts(first).wd] : `${WD[parts(first).wd]}–${WD[parts(last).wd]}`} · {nightsText(nights)}</span>
       <span className="skp-week__price">
         <b>{usd(base.ticketPriceCents)}</b> a lift ticket
         {cheaper.map((p) => <span key={p.fromNights}> · <b>{usd(p.ticketPriceCents)}</b> on {p.fromNights}+ nights</span>)}
       </span>
-      {w.snow && <SnowNote snow={w.snow} />}
     </button>
   );
 }

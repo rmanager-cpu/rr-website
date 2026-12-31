@@ -63,12 +63,6 @@
 .skp-week__price { font-size: .95rem; color: #33415c; }
 .skp-week__price b { color: var(--ski-orange-ink); font-weight: 800; }
 
-/* The snow note: only on a week the forecast reaches. "Fresh pow" once the week before adds up to a powder week. */
-.skp-snow { display: grid; gap: 7px; margin-top: 4px; padding-top: 10px; border-top: 2px dashed #c9d6ea; font-size: .92rem; font-weight: 600; line-height: 1.4; color: #1c3d6e; }
-.skp-pow { justify-self: start; padding: 6px 11px 5px; border-radius: 999px; background: var(--ski-pink-deep); color: #fff;
-  font: 900 1rem/1 var(--font-ticket), var(--font-sans), sans-serif; letter-spacing: .1em; text-transform: uppercase; }
-.skp-week--pow { background: linear-gradient(180deg, var(--ski-ice) 0%, #fff 55%); }
-
 /* Arrival nights: yellow when picked. */
 .skp-nights { display: flex; flex-wrap: wrap; gap: 10px; }
 .skp-night { display: grid; gap: 2px; min-height: 54px; padding: 9px 20px; border: 2px solid rgba(255, 255, 255, .55); border-radius: 999px; background: rgba(255, 255, 255, .06);

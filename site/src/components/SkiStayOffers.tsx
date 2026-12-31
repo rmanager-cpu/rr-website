@@ -36,14 +36,8 @@ export function LiftTicketCode() {
   );
 }
 
-function fmt(iso: string) {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
-}
-
 export async function SkiStayOffers() {
   const { weeks, forecast } = await skiPackageWeeks();
-  const snow = weeks.find((w) => w.snow)?.snow ?? null;
   return (
     <section className={`section section--dark skp-section ${ticketFont.variable}`} id="ski-deal" aria-labelledby="ski-deal-h" data-forecast={forecast}>
       <div className="skp-backdrop" aria-hidden="true">
@@ -67,12 +61,6 @@ export async function SkiStayOffers() {
             <p className="skp-foot">
               Only package nights with a room open are shown. One lift ticket is one skier for one day, and your ski days
               are the days between check-in and check-out.
-              {snow && <>
-                {' '}Snow forecast for the upper mountain:
-                {snow.nwsThrough && <> the National Weather Service through {fmt(snow.nwsThrough)}{snow.estimate ? ', then' : '.'}</>}
-                {snow.estimate && <> our estimate from NOAA’s long-range GFS model, at ten inches of snow per inch of water. Long-range forecasts change.</>}
-                {' '}We aren’t God and can’t promise weather.
-              </>}
             </p>
           </>
         ) : (
