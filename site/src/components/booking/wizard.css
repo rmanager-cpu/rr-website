@@ -20,6 +20,8 @@
 .booking-wizard :focus-visible { outline: 3px solid #e7b859; outline-offset: 2px; }
 .wizard-total { display: grid; justify-items: start; gap: 5px; border-top: 1px solid #c4a66b; padding-top: 14px; }
 .wizard-total strong { font: 2.6rem/1.05 var(--font-display), Georgia, serif; }
+.wizard-gets { margin-bottom: 8px; }
+.wizard-gets ul { display: grid; gap: 4px; margin: 6px 0 0; padding-left: 1.2em; list-style: disc; }
 .booking-wizard .btn { background: #e7b047; color: #2c201b; border-color: #e7b047; margin-top: 6px; }
 .booking-wizard a { text-decoration: underline; }
 .booking-wizard summary { cursor: pointer; }

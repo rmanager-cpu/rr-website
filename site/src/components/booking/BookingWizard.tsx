@@ -240,11 +240,21 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, stayLengths, headi
         >Check this room on BookingCenter</BookingCenterLink>.
       </> : quote ? 'This room has no rate for that guest count. Try another room or guest count.' : 'Checking your rate…'}</p>}
       {room && canBook && <div className="wizard-total" aria-live="polite">
+        {/* BookingCenter's Payment page barely says what a package includes, so say it here first (Alex, Dec 30 2026). */}
+        {ski && <div className="wizard-gets">
+          <b>What you’re getting</b>
+          <ul>
+            <li>{roomName(room)}, {nightsLabel(nights)}, {shortDate(checkIn)} to {shortDate(departure)}, for {adults} {adults === 1 ? 'guest' : 'guests'}</li>
+            <li>{tickets} Palisades Tahoe lift {tickets === 1 ? 'ticket' : 'tickets'}. Each is good for one person for one day.</li>
+            <li>Your ski {ski.skiDays === 1 ? 'day is' : 'days are'} {shortDate(addDays(checkIn, 1))}{ski.skiDays > 1 && ` through ${shortDate(addDays(departure, -1))}`}</li>
+            <li>Pick up your lift tickets at the front desk</li>
+          </ul>
+        </div>}
         <strong>{money(total)}</strong>
-        <span>{nightsLabel(nights)} · {adults} {adults === 1 ? 'guest' : 'guests'}</span>
+        {ski ? <span>Total, tax included</span> : <span>{nightsLabel(nights)} · {adults} {adults === 1 ? 'guest' : 'guests'}</span>}
         {ski && <span>Room with tax {money(room.afterTax)} + {tickets} lift {tickets === 1 ? 'ticket' : 'tickets'} {money(ticketSubtotal / 100)}</span>}
         {dog && <span>Dog fee is additional.</span>}
-        {room.deposit !== null && !ski && <Deposit room={room} checkIn={checkIn} />}
+        {room.deposit !== null && <Deposit room={room} total={total} checkIn={checkIn} />}
         <button type="button" className="btn" onClick={book}>Book {ski ? 'Ski & Stay' : 'this room'}</button>
         <small>Finish on BookingCenter’s secure checkout.</small>
       </div>}
@@ -254,12 +264,13 @@ export function BookingWizard({ checkIn, checkOut, rackOffer, stayLengths, headi
   );
 }
 
-function Deposit({ room, checkIn }: { room: LiveRoom; checkIn: string }) {
+/** `total` is the whole stay, lift tickets included; the deposit is one night of the room only. */
+function Deposit({ room, total, checkIn }: { room: LiveRoom; total: number; checkIn: string }) {
   if (room.deposit === null) return null;
   const deposit = depositWithTax(room.deposit, room.beforeTax, room.afterTax);
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
   return <details><summary>{money(deposit)} deposit at booking</summary>
-    <p>One night plus tax. Checkout lists {money(room.deposit)} before tax. Pay the remaining {money(Math.round((room.afterTax - deposit) * 100) / 100)} at the lodge.</p>
+    <p>One night plus tax. Checkout lists {money(room.deposit)} before tax. Pay the remaining {money(Math.round((total - deposit) * 100) / 100)} at the lodge.</p>
     <p>{depositLine(depositTerms(checkIn, today))}</p>
   </details>;
 }
